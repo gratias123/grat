@@ -289,6 +289,22 @@
     $("#exportBtn").addEventListener("click", exportDialog);
     $("#previewBtn").addEventListener("click", previewOpen);
     $("#pclose").addEventListener("click", previewClose);
+    const gridBtn = $("#gridBtn"), marginsBtn = $("#marginsBtn"), saveNowBtn = $("#saveNowBtn");
+    if (gridBtn) gridBtn.addEventListener("click", () => {
+      ed.grid = !ed.grid;
+      gridBtn.setAttribute("aria-pressed", String(ed.grid));
+      ed.canvas.requestRenderAll();
+      GL.toast(ed.grid ? "Grille affichée." : "Grille masquée.");
+    });
+    if (marginsBtn) marginsBtn.addEventListener("click", () => {
+      ed.margins = !ed.margins;
+      marginsBtn.setAttribute("aria-pressed", String(ed.margins));
+      ed.canvas.requestRenderAll();
+      GL.toast(ed.margins ? "Marges de sécurité affichées." : "Marges masquées.");
+    });
+    if (saveNowBtn) saveNowBtn.addEventListener("click", () => {
+      persist("Enregistrement manuel").then(() => GL.toast(ctx.storeOk ? "Projet enregistré dans ce navigateur." : "Enregistrement impossible."));
+    });
     $("#projIn").addEventListener("change", (e) => { const f = e.target.files[0]; e.target.value = ""; openFile(f); });
     $("#docName").addEventListener("input", (e) => { ed.doc.name = e.target.value.trim().slice(0, 80) || "Document sans titre"; document.title = ed.doc.name + " — GratLab Studio"; schedule(); });
     ed.on("change", () => { schedule(); $("#undoBtn").disabled = ed.hi <= 0; $("#redoBtn").disabled = ed.hi >= ed.hist.length - 1; });

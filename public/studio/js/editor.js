@@ -14,8 +14,8 @@
     fabric.FabricObject.ownDefaults.originY = "top";
     fabric.InteractiveFabricObject.ownDefaults.cornerStyle = "circle";
     fabric.InteractiveFabricObject.ownDefaults.cornerColor = "#ffffff";
-    fabric.InteractiveFabricObject.ownDefaults.cornerStrokeColor = "#E4007C";
-    fabric.InteractiveFabricObject.ownDefaults.borderColor = "#E4007C";
+    fabric.InteractiveFabricObject.ownDefaults.cornerStrokeColor = "#1455FF";
+    fabric.InteractiveFabricObject.ownDefaults.borderColor = "#1455FF";
     fabric.InteractiveFabricObject.ownDefaults.cornerSize = matchMedia("(pointer:coarse)").matches ? 16 : 10;
     fabric.InteractiveFabricObject.ownDefaults.transparentCorners = false;
     fabric.InteractiveFabricObject.ownDefaults.borderScaleFactor = 1.5;
@@ -175,12 +175,12 @@
     if (ed.margins) {
       const m = Math.round(Math.min(ed.doc.width, ed.doc.height) * 0.05);
       ctx.setLineDash([6 / ed.zoom, 4 / ed.zoom]);
-      ctx.strokeStyle = "rgba(0,163,217,.9)";
+      ctx.strokeStyle = "rgba(245,158,11,.9)";
       ctx.strokeRect(m, m, ed.doc.width - m * 2, ed.doc.height - m * 2);
     }
     if (ed.guides) {
       ctx.setLineDash([]);
-      ctx.strokeStyle = "#E4007C";
+      ctx.strokeStyle = "#1455FF";
       ctx.beginPath();
       for (const x of ed.guides.x) { ctx.moveTo(x, -4000); ctx.lineTo(x, ed.doc.height + 4000); }
       for (const y of ed.guides.y) { ctx.moveTo(-4000, y); ctx.lineTo(ed.doc.width + 4000, y); }

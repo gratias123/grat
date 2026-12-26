@@ -45,12 +45,12 @@ window.GL = window.GL || {};
     }
   };
 
-  const OK_SRC = /^(data:image\/(png|jpeg|webp|svg\+xml|gif);|\/studio\/(?:img|bg)\/|\/demo\/)/;
+  const OK_SRC = /^(data:image\/(png|jpeg|webp|svg\+xml|gif);|\/studio\/(?:img|bg)\/|\/demo\/|\/imported\/)/;
   const okSrc = (v) => {
     const s = String(v);
     if (OK_SRC.test(s)) return true;
     const o = location.origin;
-    return s.startsWith(o + "/studio/img/") || s.startsWith(o + "/studio/bg/") || s.startsWith(o + "/demo/");
+    return s.startsWith(o + "/studio/img/") || s.startsWith(o + "/studio/bg/") || s.startsWith(o + "/demo/") || s.startsWith(o + "/imported/");
   };
   GL.okSrc = okSrc;
   const srcs = (v, out = []) => {

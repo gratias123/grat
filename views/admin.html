@@ -4,26 +4,56 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="theme-color" content="#0B0D11">
 <title>Administration — GratLab Assets</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/admin/admin.css">
 </head>
 <body>
 <section id="login" class="login">
-  <form id="loginForm" class="login-card" autocomplete="off">
-    <h1>Administration</h1>
-    <p>Espace réservé. Saisissez le jeton administrateur pour continuer.</p>
-    <label>Jeton administrateur<input type="password" id="token" required autocomplete="off"></label>
+  <div id="authLoading" class="login-card">
+    <div class="login-brand">
+      <svg width="26" height="26" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#0B0D11"/><rect x="7" y="7" width="13" height="13" rx="3.5" fill="#1455FF"/><circle cx="23.5" cy="23.5" r="5" fill="#F59E0B"/></svg>
+      <span>GratLab Administration</span>
+    </div>
+    <p>Vérification de la configuration…</p>
+  </div>
+
+  <form id="setupForm" class="login-card" autocomplete="off" hidden>
+    <div class="login-brand">
+      <svg width="26" height="26" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#0B0D11"/><rect x="7" y="7" width="13" height="13" rx="3.5" fill="#1455FF"/><circle cx="23.5" cy="23.5" r="5" fill="#F59E0B"/></svg>
+      <span>Configuration initiale</span>
+    </div>
+    <p>Créez votre mot de passe administrateur (10 caractères minimum) pour sécuriser l’espace et activer Creative Discovery.</p>
+    <label>Nouveau mot de passe<input type="password" id="setupPass" minlength="10" required autocomplete="new-password"></label>
+    <label>Confirmer le mot de passe<input type="password" id="setupPass2" minlength="10" required autocomplete="new-password"></label>
+    <p class="msg" id="setupMsg" role="alert"></p>
+    <button class="btn primary" type="submit">Créer et ouvrir l’espace</button>
+    <a class="back" href="/">Retour au site</a>
+  </form>
+
+  <form id="loginForm" class="login-card" autocomplete="off" hidden>
+    <div class="login-brand">
+      <svg width="26" height="26" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#0B0D11"/><rect x="7" y="7" width="13" height="13" rx="3.5" fill="#1455FF"/><circle cx="23.5" cy="23.5" r="5" fill="#F59E0B"/></svg>
+      <span>Administration</span>
+    </div>
+    <p>Espace réservé. Saisissez votre mot de passe administrateur ou le jeton serveur configuré.</p>
+    <label>Mot de passe ou jeton<input type="password" id="token" required autocomplete="current-password"></label>
     <p class="msg" id="loginMsg" role="alert"></p>
     <button class="btn primary" type="submit">Se connecter</button>
     <a class="back" href="/">Retour au site</a>
   </form>
 </section>
+
 <div id="app" hidden>
   <header class="ahead">
-    <strong>GratLab Assets <span>Administration</span></strong>
+    <a class="abrand" href="/">
+      <svg width="24" height="24" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#0B0D11"/><rect x="7" y="7" width="13" height="13" rx="3.5" fill="#1455FF"/><circle cx="23.5" cy="23.5" r="5" fill="#F59E0B"/></svg>
+      <strong>GratLab <span>Administration</span></strong>
+    </a>
     <nav id="tabs" aria-label="Sections">
       <button data-tab="dash" aria-current="true">Tableau de bord</button>
+      <button data-tab="discovery">Creative Discovery</button>
       <button data-tab="items">Ressources</button>
       <button data-tab="cats">Catégories</button>
       <button data-tab="add">Ajouter</button>
@@ -32,8 +62,78 @@
     <a class="btn small" href="/" target="_blank" rel="noopener">Voir le site</a>
     <button class="btn small" id="logout" type="button">Déconnexion</button>
   </header>
+
   <main class="amain">
     <section id="tab-dash"></section>
+
+    <section id="tab-discovery" hidden>
+      <div class="disc-head">
+        <div>
+          <h2>Creative Discovery</h2>
+          <p class="muted">Importation assistée depuis des sources officielles sous licence vérifiée. Rien n’est publié sans validation éditoriale.</p>
+        </div>
+        <button class="btn small" id="discRefreshQueue" type="button">Actualiser la file</button>
+      </div>
+
+      <div id="discSources" class="disc-sources" aria-label="Sources connectées"></div>
+
+      <form id="discSearchForm" class="disc-bar">
+        <input id="discQ" type="search" placeholder="Ex. : affiche concert, packaging minimal, wax, café, dashboard…" aria-label="Mot-clé de recherche" required>
+        <select id="discSource" aria-label="Source">
+          <option value="all">Toutes les sources actives</option>
+          <option value="wikimedia">Wikimedia Commons</option>
+          <option value="openverse">Openverse</option>
+          <option value="pexels">Pexels (clé API)</option>
+          <option value="unsplash">Unsplash (clé API)</option>
+        </select>
+        <select id="discOri" aria-label="Orientation">
+          <option value="">Toutes orientations</option>
+          <option value="wide">Paysage</option>
+          <option value="tall">Portrait</option>
+          <option value="square">Carré</option>
+        </select>
+        <label class="check"><input id="discIncludeBy" type="checkbox"> Inclure CC-BY</label>
+        <button class="btn primary" id="discSearchBtn" type="submit">Rechercher</button>
+      </form>
+
+      <div id="discErrors" class="muted"></div>
+      <div id="discBatchBar" class="disc-batch" hidden>
+        <span class="muted" id="discSelCount">0 sélectionné(s)</span>
+        <button class="btn small primary" id="discBatchImport" type="button">Importer la sélection</button>
+        <button class="btn small" id="discClearSel" type="button">Tout désélectionner</button>
+      </div>
+      <div id="discResults" class="disc-grid"></div>
+
+      <div class="disc-split">
+        <div class="card2">
+          <div class="disc-head">
+            <h3>File éditoriale &amp; contrôle qualité</h3>
+            <span class="muted" id="discQueueTotal"></span>
+          </div>
+          <div id="discStages" class="stage-bar"></div>
+          <ul id="discQueue" class="rows"></ul>
+        </div>
+
+        <div class="card2">
+          <h3>Veilles assistées (sans publication automatique)</h3>
+          <p class="muted">Enregistrez des recherches thématiques à relancer manuellement pour alimenter la file de sélection.</p>
+          <form id="watchForm" class="watch-form">
+            <input id="watchQ" type="text" placeholder="Ex. : packaging cosmétique, motif textile…" required>
+            <select id="watchSource" aria-label="Source de veille">
+              <option value="all">Toutes sources actives</option>
+              <option value="wikimedia">Wikimedia</option>
+              <option value="openverse">Openverse</option>
+              <option value="pexels">Pexels</option>
+              <option value="unsplash">Unsplash</option>
+            </select>
+            <select id="watchCat" aria-label="Catégorie cible"></select>
+            <button class="btn primary" type="submit">Ajouter</button>
+          </form>
+          <ul id="watchList" class="rows"></ul>
+        </div>
+      </div>
+    </section>
+
     <section id="tab-items" hidden>
       <div class="filters">
         <input id="fq" type="search" placeholder="Titre ou mot-clé" aria-label="Rechercher">
@@ -44,7 +144,9 @@
       <ul class="rows" id="rows"></ul>
       <p class="center"><button class="btn" id="moreItems" type="button" hidden>Afficher plus</button></p>
     </section>
+
     <section id="tab-cats" hidden></section>
+
     <section id="tab-add" hidden>
       <form id="uForm" class="form">
         <h2>Ajouter une ressource</h2>
@@ -61,10 +163,11 @@
       </form>
     </section>
   </main>
+
   <dialog id="editDlg" class="dlg" aria-labelledby="eTitleH">
     <form id="eForm" class="form" method="dialog">
       <h2 id="eTitleH">Modifier la ressource</h2>
-      <div class="e-top"><img id="ePrev" alt="" width="120"><dl id="eTech"></dl></div>
+      <div class="e-top"><img id="ePrev" alt="" width="150"><dl id="eTech" class="tech"></dl></div>
       <label>Titre<input name="title" id="eTitle" maxlength="120" required></label>
       <label>Catégorie<select name="category" id="eCat"></select></label>
       <label>Description<textarea name="description" id="eDesc" rows="4" maxlength="600"></textarea></label>
@@ -74,6 +177,47 @@
       <div class="row-actions"><button class="btn" type="button" id="eCancel">Annuler</button><button class="btn primary" type="submit" id="eSave">Enregistrer</button></div>
     </form>
   </dialog>
+
+  <dialog id="discDlg" class="dlg" aria-labelledby="dDlgTitle">
+    <form id="dForm" class="form" method="dialog">
+      <h2 id="dDlgTitle">Inspecter la ressource importée</h2>
+      <div class="e-top"><img id="dPrev" alt="" width="150"><dl id="dTech" class="tech"></dl></div>
+      <p id="dDupWarn" class="notice" hidden></p>
+      <label>Titre<input id="dTitle" maxlength="120" required></label>
+      <label>Catégorie<select id="dCat"></select></label>
+      <label>Étape éditoriale
+        <select id="dStage">
+          <option value="imported">Importée</option>
+          <option value="qa_checked">Contrôle qualité effectué</option>
+          <option value="classified">Classifiée</option>
+          <option value="validated">Validée pour publication</option>
+          <option value="rejected">Rejetée</option>
+        </select>
+      </label>
+      <label>Description<textarea id="dDesc" rows="3" maxlength="500"></textarea></label>
+      <label>Mots-clés (séparés par des virgules)<input id="dTags"></label>
+      <p class="msg" id="dMsg" role="status"></p>
+      <div class="row-actions">
+        <button class="btn danger" type="button" id="dDelete">Supprimer</button>
+        <span class="grow"></span>
+        <button class="btn" type="button" id="dCancel">Fermer</button>
+        <button class="btn" type="submit" id="dSave">Enregistrer</button>
+        <button class="btn primary" type="button" id="dPublish">Publier dans le catalogue</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="confirmDlg" class="dlg small" aria-labelledby="cDlgTitle">
+    <form class="form" method="dialog">
+      <h2 id="cDlgTitle">Confirmer l’action</h2>
+      <p id="cDlgText" class="muted"></p>
+      <div class="row-actions">
+        <button class="btn" type="button" id="cNo">Annuler</button>
+        <button class="btn primary danger" type="button" id="cYes">Confirmer</button>
+      </div>
+    </form>
+  </dialog>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 <script src="/admin/admin.js" defer></script>

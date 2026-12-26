@@ -48,7 +48,7 @@
   GL.closeDialog = () => { const d = $("#dlg"); if (d.open) d.close(""); };
 
   const state = { tab: "templates", open: window.innerWidth > 820 };
-  const TABS = [["assistant", "Assistant"], ["templates", "Modèles"], ["text", "Texte"], ["images", "Images"], ["elements", "Éléments"], ["style", "Style"], ["pages", "Calques"]];
+  const TABS = [["assistant", "Assistant"], ["templates", "Modèles"], ["text", "Texte"], ["images", "Images"], ["shapes", "Formes"], ["elements", "Éléments"], ["style", "Style"], ["pages", "Calques"]];
   const renderRail = () => {
     $("#rail").replaceChildren(...TABS.map(([id, label]) => h("button", { class: "rt" + (state.tab === id && state.open ? " on" : ""), type: "button", "aria-pressed": String(state.tab === id && state.open), onclick: () => { if (state.tab === id && window.innerWidth <= 820) state.open = !state.open; else { state.tab = id; state.open = true; } renderRail(); renderPanel(); } }, icon(id), h("span", { text: label }), ...(id === "assistant" && state.badge ? [h("i", { class: "bdg", text: String(state.badge) })] : []))));
     document.body.classList.toggle("panel-open", state.open);
@@ -227,7 +227,7 @@
 
   async function addShape(kind) {
     const W = ed.doc.width, H = ed.doc.height, s = Math.round(Math.min(W, H) * 0.3);
-    const base = { x: Math.round((W - s) / 2), y: Math.round((H - s) / 2), width: s, height: s, fill: "#E4007C", name: kind };
+    const base = { x: Math.round((W - s) / 2), y: Math.round((H - s) / 2), width: s, height: s, fill: "#1455FF", name: kind };
     if (kind === "Rectangle") return ed.addObject({ type: "rect", ...base, width: Math.round(s * 1.4), x: Math.round((W - s * 1.4) / 2) });
     if (kind === "Rectangle arrondi") return ed.addObject({ type: "rect", ...base, width: Math.round(s * 1.4), x: Math.round((W - s * 1.4) / 2), rx: Math.round(s * 0.12) });
     if (kind === "Cercle") return ed.addObject({ type: "ellipse", ...base });
@@ -237,13 +237,13 @@
   async function addElement([name, d, mode]) {
     const W = ed.doc.width, H = ed.doc.height, s = Math.round(Math.min(W, H) * 0.26);
     const line = mode !== "fill";
-    await ed.addObject({ type: "path", d, name, x: Math.round((W - s) / 2), y: Math.round((H - (line ? s * 0.3 : s)) / 2), width: s, height: line ? Math.max(8, Math.round(s * 0.3)) : s, fill: line ? null : "#E4007C", stroke: line ? "#15181B" : null, strokeWidth: line ? Math.max(4, Math.round(W * 0.005)) : 0 });
+    await ed.addObject({ type: "path", d, name, x: Math.round((W - s) / 2), y: Math.round((H - (line ? s * 0.3 : s)) / 2), width: s, height: line ? Math.max(8, Math.round(s * 0.3)) : s, fill: line ? null : "#1455FF", stroke: line ? "#0B0D11" : null, strokeWidth: line ? Math.max(4, Math.round(W * 0.005)) : 0 });
   }
   function panelShapes(box) { box.append(sec("Formes géométriques", h("div", { class: "pgrid" }, SHAPES.map(([n, d]) => card(n, pathIcon(d, "fill"), () => addShape(n)))))); }
   function panelElements(box) { box.append(sec("Éléments graphiques", h("div", { class: "pgrid" }, GL.ELEMENTS.map((e) => card(e[0], pathIcon(e[1], e[2]), () => addElement(e)))))); }
 
   function panelBackgrounds(box) {
-    const solid = ["#FFFFFF", "#F6F6F4", "#15181B", "#0C1226", "#E4007C", "#00A3D9", "#FFD200", "#1F9D6B", "#FBF5E9", "#2B0B2E", "#FF9BC9", "#8FE3F5"];
+    const solid = ["#FFFFFF", "#F4F5F7", "#0B0D11", "#14171D", "#1455FF", "#3B74FF", "#F59E0B", "#0F766E", "#FBF5E9", "#1E293B", "#DBEAFE", "#FEF3C7"];
     box.append(sec("Couleur de page", h("div", { class: "sw" }, solid.map((c) => h("button", { class: "swb", type: "button", style: `background:${c}`, "aria-label": "Fond " + c, onclick: () => ed.setBackground(c) })))),
       sec("Dégradés", h("div", { class: "sw big" }, GL.GRADIENTS.map((g) => h("button", { class: "swb", type: "button", style: `background:linear-gradient(${g.angle}deg,${g.stops[0][1]},${g.stops[1][1]})`, "aria-label": "Dégradé", onclick: async () => {
         const old = ed.canvas.getObjects().find((o) => o.glName === "Arrière-plan dégradé");
@@ -298,7 +298,7 @@
     for (const o of objs) {
       const selected = ed.sel().includes(o);
       list.append(h("li", { class: "ly" + (selected ? " on" : "") },
-        h("button", { class: "lyn", type: "button", onclick: () => { ed.canvas.setActiveObject(o); ed.canvas.requestRenderAll(); }, ondblclick: async () => { const v = prompt("Nom du calque", o.glName || ""); if (v !== null) { o.glName = v.slice(0, 60); ed.commit("Renommage"); renderPanel(); } } }, h("span", { class: "lyt", text: TYPE_LABEL[o.type] || "Objet" }), h("span", { text: layerName(o) })),
+        h("button", { class: "lyn", type: "button", onclick: () => { ed.canvas.setActiveObject(o); ed.canvas.requestRenderAll(); }, ondblclick: async () => { const inp = h("input", { type: "text", maxlength: "60", value: o.glName || "", "aria-label": "Nom du calque", style: "width:100%;height:38px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)" }); const r = await GL.dialog("Renommer le calque", h("label", { class: "nf" }, h("span", { text: "Nom du calque" }), inp), [["Annuler", "", ""], ["Renommer", "ok", "primary"]]); if (r === "ok") { o.glName = inp.value.trim().slice(0, 60); ed.commit("Renommage"); renderPanel(); } } }, h("span", { class: "lyt", text: TYPE_LABEL[o.type] || "Objet" }), h("span", { text: layerName(o) })),
         h("button", { class: "ibtn s", type: "button", title: o.glHidden ? "Afficher" : "Masquer", "aria-label": o.glHidden ? "Afficher le calque" : "Masquer le calque", "aria-pressed": String(!!o.glHidden), text: o.glHidden ? "◌" : "●", onclick: () => { o.glHidden = !o.glHidden; o.visible = !o.glHidden; if (o.glHidden) ed.canvas.discardActiveObject(); ed.canvas.requestRenderAll(); ed.commit("Visibilité"); renderPanel(); } }),
         h("button", { class: "ibtn s", type: "button", title: o.glLocked ? "Déverrouiller" : "Verrouiller", "aria-label": o.glLocked ? "Déverrouiller le calque" : "Verrouiller le calque", "aria-pressed": String(!!o.glLocked), text: o.glLocked ? "🔒" : "🔓", onclick: () => { setLock(o, !o.glLocked); ed.commit("Verrouillage"); renderPanel(); } })));
     }
@@ -451,7 +451,7 @@
     p.replaceChildren();
     const box = h("div", { class: "pbox" });
     p.append(box);
-    const fs = { assistant: [panelAssistant], templates: [panelTemplates], text: [panelText], images: [panelImages, panelImport], elements: [panelShapes, panelElements], style: [panelColors, panelBackgrounds, panelBrand], pages: [panelPages, panelLayers] }[state.tab] || [panelTemplates];
+    const fs = { assistant: [panelAssistant], templates: [panelTemplates], text: [panelText], images: [panelImages, panelImport], shapes: [panelShapes], elements: [panelElements], style: [panelColors, panelBackgrounds, panelBrand], pages: [panelPages, panelLayers] }[state.tab] || [panelTemplates];
     fs.forEach((f) => f(box));
   }
   GL.renderPanel = renderPanel;
@@ -502,7 +502,7 @@
   function panelBrand(box) {
     const b = brandGet();
     const redraw = () => { box.replaceChildren(); panelBrand(box); };
-    const pick = h("input", { type: "color", value: "#E4007C", "aria-label": "Nouvelle couleur de marque" });
+    const pick = h("input", { type: "color", value: "#1455FF", "aria-label": "Nouvelle couleur de marque" });
     const sw = b.colors.length ? h("div", { class: "sw" }, b.colors.map((c) => h("span", { class: "swx" }, h("button", { class: "swb", type: "button", style: `background:${c}`, "aria-label": "Appliquer " + c, title: c, onclick: () => GL.applyColor(c) }), h("button", { class: "swdel", type: "button", "aria-label": "Retirer " + c, text: "×", onclick: () => { b.colors = b.colors.filter((x) => x !== c); brandSet(b); redraw(); } })))) : h("p", { class: "pnote", text: "Aucune couleur enregistrée. Ajoutez celles de votre marque pour les retrouver dans tous vos projets." });
     const add = (cols) => { const set = new Set(b.colors.map((c) => c.toLowerCase())); cols.forEach((c) => /^#[0-9a-f]{6}$/i.test(c) && set.add(c.toLowerCase())); b.colors = [...set].slice(0, 16); brandSet(b); redraw(); };
     const fontSel = (label, key) => { const s = h("select", { "aria-label": label }, Object.keys(GL.FONTS).map((f) => h("option", { value: f, text: f, selected: f === b[key] }))); s.onchange = () => { b[key] = s.value; brandSet(b); GL.ensureFont(s.value, 400); }; return h("label", { class: "nf wide" }, h("span", { text: label }), s); };

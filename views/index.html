@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0B0C0E" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#0B0D11" media="(prefers-color-scheme: dark)">
 <!--HEAD-->
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -16,21 +16,22 @@
 <header class="top" id="top">
   <div class="bar">
     <a class="brand" href="/" aria-label="GratLab Assets, accueil">
-      <svg width="24" height="24" viewBox="0 0 34 34" aria-hidden="true"><rect x="2" y="2" width="18" height="18" rx="5" fill="#E4007C"/><rect x="9" y="9" width="18" height="18" rx="5" fill="#00A3D9" style="mix-blend-mode:multiply"/><rect x="14" y="14" width="18" height="18" rx="5" fill="#FFD200" style="mix-blend-mode:multiply"/></svg>
+      <svg width="26" height="26" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#0B0D11"/><rect x="7" y="7" width="14" height="14" rx="4" fill="#1455FF"/><rect x="15" y="15" width="14" height="14" rx="4" fill="#F59E0B"/><rect x="15" y="15" width="6" height="6" rx="1.5" fill="#FFFFFF"/></svg>
       <span>GratLab Assets</span>
     </a>
     <nav class="nav" aria-label="Navigation principale">
       <a href="/" data-nav="home">Découvrir</a>
-      <a href="/explorer" data-nav="explore">Catalogue</a>
-      <a href="/collections" data-nav="collections">Collections</a>
-      <a href="/photos" data-nav="photos">Photos CC0</a>
-      <a href="/favoris" data-nav="favoris">Favoris<span class="count" id="favCount" hidden>0</span></a>
+      <a href="/explorer" data-nav="explore">Modèles</a>
+      <a href="/photos" data-nav="photos">Ressources</a>
+      <a href="/studio/new" data-nav="studio">Studio</a>
+      <a href="/espace" data-nav="workspace">Mon espace<span class="count" id="favCount" hidden>0</span></a>
     </nav>
     <div class="hdr-actions">
       <form class="search" role="search" id="searchForm" action="/explorer" method="get" autocomplete="off">
         <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-        <input id="q" name="q" type="search" value="<!--Q-->" placeholder="Rechercher un design…" aria-label="Rechercher une ressource" enterkeyhint="search">
+        <input id="q" name="q" type="search" value="<!--Q-->" placeholder="Rechercher un design…" aria-label="Rechercher une ressource" enterkeyhint="search" aria-autocomplete="list" aria-controls="qSuggest">
         <button class="clear" id="qClear" type="button" aria-label="Effacer la recherche" hidden>×</button>
+        <div class="suggest-pop" id="qSuggest" role="listbox" hidden></div>
       </form>
       <a class="btn primary hdr-cta" href="/studio/new">Créer</a>
     </div>
@@ -39,17 +40,45 @@
 
 <main id="main"><!--MAIN--></main>
 
+<dialog id="quickDlg" class="quick-dlg" aria-label="Aperçu rapide">
+  <button class="close" id="qkClose" type="button" aria-label="Fermer">×</button>
+  <div class="qk-media"><img id="qkImg" alt="" src=""></div>
+  <div class="qk-side">
+    <p class="d-cat" id="qkCat"></p>
+    <h2 id="qkTitle"></h2>
+    <p class="qk-desc" id="qkDesc"></p>
+    <dl class="specs compact" id="qkSpecs"></dl>
+    <p class="actions-row"><a class="btn dark big" id="qkEdit" href="#">Personnaliser dans Studio</a></p>
+    <p class="actions-row two">
+      <a class="btn primary" id="qkDl" href="#" download>Télécharger</a>
+      <a class="btn" id="qkLink" href="#">Voir la fiche</a>
+    </p>
+  </div>
+</dialog>
+
+<dialog id="confirmDlg" class="confirm-dlg" aria-label="Confirmation">
+  <h2 id="cfTitle">Confirmer l’action</h2>
+  <p id="cfText"></p>
+  <div class="cf-actions">
+    <button type="button" class="btn" id="cfCancel">Annuler</button>
+    <button type="button" class="btn danger" id="cfOk">Confirmer</button>
+  </div>
+</dialog>
+
 <footer class="foot">
   <div class="foot-in">
     <div class="foot-id">
-      <p class="foot-brand">GratLab Assets</p>
-      <p>Une banque de modèles et de visuels à calques, dessinés à Porto-Novo, au Bénin, pour les créateurs, étudiants et petites entreprises.</p>
+      <p class="foot-brand">
+        <svg width="22" height="22" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#0B0D11"/><rect x="7" y="7" width="14" height="14" rx="4" fill="#1455FF"/><rect x="15" y="15" width="14" height="14" rx="4" fill="#F59E0B"/><rect x="15" y="15" width="6" height="6" rx="1.5" fill="#FFFFFF"/></svg>
+        <span>GratLab Assets</span>
+      </p>
+      <p>Plateforme créative de modèles éditables, de ressources libres et d’édition directe dans le navigateur. Conçue pour les créateurs, agences, commerçants et équipes digitales.</p>
     </div>
-    <nav aria-label="Navigation"><h2>Parcourir</h2><ul><li><a href="/explorer">Explorer</a></li><li><a href="/categories">Catégories</a></li><li><a href="/collections">Collections</a></li><li><a href="/photos">Photos libres</a></li><li><a href="/favoris">Favoris</a></li></ul></nav>
+    <nav aria-label="Plateforme"><h2>Plateforme</h2><ul><li><a href="/">Découvrir</a></li><li><a href="/explorer">Modèles & Catalogue</a></li><li><a href="/collections">Collections</a></li><li><a href="/photos">Ressources CC0</a></li><li><a href="/studio/new">GratLab Studio</a></li><li><a href="/espace">Mon espace</a></li><li><a href="/favoris">Favoris</a></li></ul></nav>
     <nav aria-label="Catégories"><h2>Catégories</h2><ul><!--NAVCATS--></ul></nav>
-    <div id="licence" class="foot-lic"><h2>Licence</h2><p>Utilisation libre pour des projets personnels et commerciaux. La revente des fichiers tels quels n’est pas autorisée.</p></div>
+    <div id="licence" class="foot-lic"><h2>Licence & Transparence</h2><p>Les modèles créés pour GratLab sont libres d’usage personnel et commercial. Les ressources importées affichent systématiquement leur source, auteur et licence d’origine.</p></div>
   </div>
-  <div class="foot-end"><p>© <!--YEAR--> GratLab. Tous droits réservés. Fait à Porto-Novo, Bénin.</p><a class="admin-link" href="/admin" rel="nofollow">Administration</a></div>
+  <div class="foot-end"><p>© <!--YEAR--> GratLab. Fait à Porto-Novo, Bénin.</p><a class="admin-link" href="/admin" rel="nofollow">Administration</a></div>
 </footer>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>

@@ -13,10 +13,16 @@ const { renderPage, sitemap, robots } = require("./lib/seo");
 const { BY_SLUG, COLLECTIONS, belongs } = require("./lib/collections");
 const studio = require("./lib/studio");
 const photos = require("./lib/photos");
+const discovery = require("./lib/discovery");
+const adminAuth = require("./lib/admin-auth");
 try { require("./scripts/ensure-runtime").ensureRuntime(); } catch (_) {}
+
 const PORT = process.env.PORT || 3e3;
 const PAGE_SIZE = 24;
 const SORTS = ["recent", "popular", "downloads", "liked", "oldest"];
+const ORIENTATIONS = new Set(["wide", "tall", "square"]);
+const ASSET_TYPES = new Set(["template", "resource"]);
+
 const shortDesc = (d) => {
   const f = /installez les polices gratuites (.+?) \(Google Fonts\)/.exec(d || "");
   const s = String(d || "").replace(/ Fichier PSD à \d+ calques? : .*?(?= Textes modifiables| \d+×\d+ px\.)/, "").replace(/ Textes modifiables avec l’outil texte : .*?\(Google Fonts\)\./, "").replace(/ \d+×\d+ px\./, "").replace(" Libre d’usage pour vos projets personnels et commerciaux.", "").trim();
@@ -26,22 +32,20 @@ const COLS = "id, title, description, category, tags, format, file_path, thumb_p
 const app = express();
 app.set("trust proxy", 1);
 app.disable("x-powered-by");
+
 const supaOrigin = (() => {
-  try {
-    return new URL(baseUrl()).origin;
-  } catch {
-    return null;
-  }
+  try { return new URL(baseUrl()).origin; } catch { return null; }
 })();
 const isProd = process.env.VERCEL === "1" || process.env.NODE_ENV === "production";
 const previewFrameAncestors = isProd
   ? ["'self'"]
   : ["'self'", "https://aistudio.google.com", "https://*.google.com", "https://*.googleusercontent.com"];
+
 app.use(helmet({
   contentSecurityPolicy: {
     useDefaults: true,
     directives: {
-      "img-src": ["'self'", "data:", "blob:", ...supaOrigin ? [supaOrigin] : []],
+      "img-src": ["'self'", "data:", "blob:", "https://images.pexels.com", "https://images.unsplash.com", ...supaOrigin ? [supaOrigin] : []],
       "connect-src": ["'self'", ...supaOrigin ? [supaOrigin] : []],
       "script-src": ["'self'"],
       "style-src": ["'self'", "'unsafe-inline'"],
@@ -54,14 +58,20 @@ app.use(helmet({
   crossOriginResourcePolicy: { policy: "cross-origin" }
 }));
 app.use(compression());
+const discoveryBodyParser = express.json({ limit: "256kb" });
+app.use("/api/admin/discovery", discoveryBodyParser);
 app.use(express.json({ limit: "20kb" }));
+
 const apiLimiter = rateLimit({ windowMs: 6e4, limit: 240, standardHeaders: true, legacyHeaders: false });
 const dlLimiter = rateLimit({ windowMs: 6e4, limit: 60, standardHeaders: true, legacyHeaders: false });
 const imgLimiter = rateLimit({ windowMs: 6e4, limit: 500, standardHeaders: true, legacyHeaders: false });
-const writeLimiter = rateLimit({ windowMs: 6e4, limit: 30, standardHeaders: true, legacyHeaders: false });
+const writeLimiter = rateLimit({ windowMs: 6e4, limit: 40, standardHeaders: true, legacyHeaders: false });
+const loginLimiter = rateLimit({ windowMs: 6e4, limit: 15, standardHeaders: true, legacyHeaders: false });
+
 const ah = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 const fail = (status, message) => Object.assign(new Error(message), { status, expose: true });
 const cdn = (s, swr = 300) => `public, max-age=0, s-maxage=${s}, stale-while-revalidate=${swr}`;
+
 function layerInfo(desc) {
   const n = /PSD à (\d+) calques?/.exec(desc || "");
   const list = (/calques? : ([^.]+)\./.exec(desc || "") || [])[1];
@@ -73,6 +83,7 @@ function layerInfo(desc) {
     editable: names.filter((x) => /\((modifiable|à personnaliser)\)$/.test(x)).map((x) => x.replace(/ \((modifiable|à personnaliser)\)$/, ""))
   };
 }
+
 let SHOWCASE = new Set();
 try {
   SHOWCASE = new Set(
@@ -81,13 +92,38 @@ try {
       .map((f) => f.slice(0, -5))
   );
 } catch (_) {}
+
 function showcaseKey(thumbPath) {
   const m = /^\/demo\/thumbs\/([a-z0-9-]+)\.webp$/.exec(String(thumbPath || ""));
   return m && SHOWCASE.has(m[1]) ? m[1] : null;
 }
+
+let SCENES = new Set();
+try { SCENES = new Set(require("./lib/scenes-index.json")); } catch (_) {}
+function sceneUrl(thumbPath) {
+  const m = /^\/demo\/thumbs\/([a-z0-9-]+)\.webp$/.exec(String(thumbPath || ""));
+  return m && SCENES.has(m[1]) ? publicUrl(`/demo/scenes/${m[1]}.webp`) : null;
+}
+
+const safeExternalUrl = (u) => {
+  try {
+    const x = new URL(String(u || ""));
+    return x.protocol === "https:" || x.protocol === "http:" ? x.toString() : null;
+  } catch {
+    return null;
+  }
+};
+
 function publicAsset(r) {
+  const isImported = Boolean(r.imported);
   const isPsd = r.format === "psd";
   const sk = showcaseKey(r.thumb_path);
+  const isStudio = !isImported && studio.has(r.file_path);
+  const thumb = isImported ? r.thumb_path : (sk ? `/showcase/${sk}-t.webp` : publicUrl(r.thumb_path));
+  const scene = isImported ? (r.preview_path || r.file_path) : (sk ? `/showcase/${sk}.webp` : sceneUrl(r.thumb_path));
+  const preview = isImported
+    ? (r.preview_path || r.file_path)
+    : (sk ? `/showcase/${sk}.webp` : (!isPsd && r.file_path ? publicUrl(r.file_path) : publicUrl(r.thumb_path.replace("/demo/thumbs/", "/demo/previews/"))));
   return {
     id: r.id,
     slug: `${r.id}-${slugify(r.title)}`,
@@ -100,57 +136,60 @@ function publicAsset(r) {
     height: r.height,
     size: r.size,
     color: r.color,
-    downloads: r.downloads,
-    likes: r.likes,
+    downloads: r.downloads || 0,
+    likes: r.likes || 0,
     createdAt: r.created_at,
     transparent: (r.tags || []).includes("fond transparent"),
-    layers: layerInfo(r.description),
-    studio: studio.has(r.file_path),
-    thumb: sk ? `/showcase/${sk}-t.webp` : publicUrl(r.thumb_path),
-    scene: sk ? `/showcase/${sk}.webp` : sceneUrl(r.thumb_path),
-    preview: sk ? `/showcase/${sk}.webp` : (!isPsd && r.file_path ? publicUrl(r.file_path) : publicUrl(r.thumb_path.replace("/demo/thumbs/", "/demo/previews/")))
+    layers: isImported ? null : layerInfo(r.description),
+    studio: isStudio,
+    editable: isImported ? false : isStudio,
+    imported: isImported,
+    origin: isImported ? "imported" : "gratlab",
+    creator: isImported ? (r.creator || "Inconnue") : "GratLab Assets",
+    source: isImported ? (r.source || "official") : "gratlab",
+    sourceLabel: isImported ? (r.sourceLabel || r.source || "Source officielle") : "GratLab Studio",
+    sourceUrl: isImported ? safeExternalUrl(r.sourceUrl) : null,
+    license: isImported ? (r.license || "Inconnue") : "Usage libre GratLab",
+    commercialOk: isImported ? (r.commercialOk === true ? true : r.commercialOk === false ? false : null) : true,
+    attributionRequired: Boolean(r.attributionRequired),
+    qualityScore: isImported ? (Number(r.qualityScore) || 0) : 100,
+    thumb,
+    scene,
+    preview
   };
 }
-let SCENES = new Set();
-try { SCENES = new Set(require("./lib/scenes-index.json")); } catch (_) {}
-function sceneUrl(thumbPath) {
-  const m = /^\/demo\/thumbs\/([a-z0-9-]+)\.webp$/.exec(String(thumbPath || ""));
-  return m && SCENES.has(m[1]) ? publicUrl(`/demo/scenes/${m[1]}.webp`) : null;
-}
+
 const parseId = (v) => {
   const id = Number(v);
   if (!Number.isSafeInteger(id) || id < 1) throw fail(400, "Identifiant invalide");
   return id;
 };
-function safeEqual(a, b) {
-  const ba = Buffer.from(a), bb = Buffer.from(b);
-  return ba.length === bb.length && crypto.timingSafeEqual(ba, bb);
-}
-const adminToken = (req) => String(req.get("x-admin-token") || "").slice(0, 200);
+
 function requireAdmin(req, res, next) {
-  const expected = process.env.ADMIN_TOKEN || "";
-  const token = adminToken(req);
-  if (expected.length < 16 || !token || !safeEqual(token, expected)) return res.status(401).json({ error: "Accès refusé" });
+  const token = adminAuth.extractToken(req);
+  if (!adminAuth.verifyToken(token)) {
+    return res.status(401).json({ error: "Accès refusé. Connectez-vous pour continuer." });
+  }
   req.adminToken = token;
   next();
 }
+
 async function adminRpc(req, fn, args = {}) {
-  const { data, error } = await sb().rpc(fn, { p_token: req.adminToken, ...args });
+  const { data, error } = await sb().rpc(fn, { p_token: process.env.ADMIN_TOKEN || req.adminToken, ...args });
   if (error) {
     if (error.code === "42501") throw fail(401, "Accès refusé");
     throw error;
   }
   return data;
 }
+
 const noStore = (res) => res.set("Cache-Control", "no-store");
 app.use("/api", apiLimiter);
-app.use("/api/admin", (req, res, next) => {
-  res.set("Cache-Control", "no-store");
-  next();
-});
+app.use("/api/admin", (req, res, next) => { noStore(res); next(); });
+
 let ALL = { at: 0, rows: null };
 async function allAssets() {
-  if (ALL.rows && Date.now() - ALL.at < 60000) return ALL.rows;
+  if (ALL.rows && Date.now() - ALL.at < 30000) return ALL.rows;
   const { data, error } = await sb().from("ga_assets").select(COLS).order("id", { ascending: false }).limit(5e3);
   if (error) throw error;
   ALL = { at: Date.now(), rows: data };
@@ -160,7 +199,7 @@ async function collectionRows(c) {
   return (await allAssets()).filter((r) => belongs(c, r));
 }
 const coverFit = (r) => {
-  const k = r.width / r.height;
+  const k = r.width / (r.height || 1);
   return k >= 0.7 && k <= 1.5 && !/^icone/i.test(String(r.file_path).split("/").pop());
 };
 const pickCovers = (rows, n) => {
@@ -171,25 +210,39 @@ const pickCovers = (rows, n) => {
 };
 async function collectionSummary(c, n) {
   const rows = await collectionRows(c);
-  return { slug: c.slug, title: c.title, lead: c.lead, count: rows.length, cover: rows[0] ? publicAsset(rows[0]) : null, covers: pickCovers(rows, n).map((r) => { const a = publicAsset(r); return a.transparent ? { ...a, color: "#ecece8" } : a; }) };
+  return {
+    slug: c.slug,
+    title: c.title,
+    lead: c.lead,
+    count: rows.length,
+    cover: rows[0] ? publicAsset(rows[0]) : null,
+    covers: pickCovers(rows, n).map((r) => {
+      const a = publicAsset(r);
+      return a.transparent ? { ...a, color: "#ecece8" } : a;
+    })
+  };
 }
+
 async function getMeta() {
   const data = await allAssets();
   const byCat = {}, byFmt = {}, covers = {}, rowsByCat = {};
   let downloads = 0;
+  let templatesCount = 0;
+  let resourcesCount = 0;
   for (const r of data) {
     byCat[r.category] = (byCat[r.category] || 0) + 1;
     byFmt[r.format] = (byFmt[r.format] || 0) + 1;
     (rowsByCat[r.category] = rowsByCat[r.category] || []).push(r);
-    downloads += r.downloads;
+    downloads += r.downloads || 0;
+    if (r.imported) resourcesCount++; else templatesCount++;
   }
   for (const k of Object.keys(rowsByCat)) {
     const p = pickCovers(rowsByCat[k], 2);
-    const sel = p.length && p[0].width / p[0].height > 1.3 ? p.slice(0, 1) : p;
+    const sel = p.length && p[0].width / (p[0].height || 1) > 1.3 ? p.slice(0, 1) : p;
     covers[k] = sel.map((r) => {
       const sk = showcaseKey(r.thumb_path);
       return {
-        thumb: sk ? `/showcase/${sk}-t.webp` : publicUrl(r.thumb_path),
+        thumb: r.imported ? r.thumb_path : (sk ? `/showcase/${sk}-t.webp` : publicUrl(r.thumb_path)),
         color: /^icone/i.test(String(r.file_path).split("/").pop()) ? "#ecece8" : r.color || "#e8e8e8"
       };
     });
@@ -198,27 +251,77 @@ async function getMeta() {
     categories: CATEGORIES.map((name) => ({ name, slug: slugify(name), count: byCat[name] || 0, covers: covers[name] || [] })),
     formats: Object.entries(byFmt).map(([name, count]) => ({ name, count })),
     total: data.length,
+    templatesCount,
+    resourcesCount,
     downloads,
-    uploadEnabled: Boolean(process.env.ADMIN_TOKEN) && hasServiceKey()
+    uploadEnabled: hasServiceKey()
   };
 }
-async function searchAssets({ q = "", category = null, format = null, sort = "recent", ids = null, page = 1, lim = PAGE_SIZE }) {
+
+function matchOrientationAsset(a, orientation) {
+  if (!orientation || !a.width || !a.height) return true;
+  const r = a.width / a.height;
+  if (orientation === "wide") return r >= 1.2;
+  if (orientation === "tall") return r <= 0.85;
+  if (orientation === "square") return r > 0.85 && r < 1.2;
+  return true;
+}
+
+async function searchAssets({ q = "", category = null, format = null, orientation = "", type = "", sort = "recent", ids = null, page = 1, lim = PAGE_SIZE }) {
+  const validOri = ORIENTATIONS.has(orientation) ? orientation : "";
+  const validType = ASSET_TYPES.has(type) ? type : "";
   const { data, error } = await sb().rpc("ga_search_assets", {
     q: String(q).slice(0, 100),
     cat: CATEGORIES.includes(category) ? category : null,
     fmt: FORMATS.has(String(format)) ? String(format) : null,
+    orientation: validOri || null,
+    type: validType || null,
     sort_by: SORTS.includes(sort) ? sort : "recent",
     ids,
     lim,
     off: (page - 1) * lim
   });
   if (error) throw error;
-  return { items: data.items.map(publicAsset), page, pageSize: lim, total: data.total, hasMore: page * lim < data.total };
+  let items = data.items.map(publicAsset);
+  let total = data.total;
+  // Ensure filters apply consistently even on external Supabase RPCs that ignore extra args
+  if (validOri) items = items.filter((a) => matchOrientationAsset(a, validOri));
+  if (validType === "template") items = items.filter((a) => !a.imported);
+  if (validType === "resource") items = items.filter((a) => a.imported);
+  return { items, page, pageSize: lim, total, hasMore: page * lim < total };
 }
+
 app.get("/api/meta", ah(async (req, res) => {
   res.set("Cache-Control", cdn(60));
   res.json(await getMeta());
 }));
+
+app.get("/api/suggest", ah(async (req, res) => {
+  const q = String(req.query.q || "").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").slice(0, 60);
+  const rows = await allAssets();
+  if (!q) {
+    const popularCats = CATEGORIES.filter((c) => rows.some((r) => r.category === c)).slice(0, 6);
+    res.set("Cache-Control", cdn(60));
+    return res.json({ queries: ["Affiche", "Menu", "Story", "Logo", "Dashboard", "CV", "Wax", "Mockup"], categories: popularCats, items: [] });
+  }
+  const tagCounts = new Map();
+  const matched = [];
+  for (const r of rows) {
+    const hay = `${r.title} ${(r.tags || []).join(" ")} ${r.category}`.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    if (hay.includes(q)) {
+      if (matched.length < 5) matched.push(publicAsset(r));
+      for (const t of (r.tags || [])) {
+        const nt = String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+        if (nt.includes(q)) tagCounts.set(t, (tagCounts.get(t) || 0) + 1);
+      }
+    }
+  }
+  const cats = CATEGORIES.filter((c) => c.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().includes(q));
+  const queries = [...tagCounts.entries()].sort((a, b) => b[1] - a[1]).map(([t]) => t).slice(0, 5);
+  res.set("Cache-Control", cdn(30));
+  res.json({ queries, categories: cats.slice(0, 4), items: matched.map((a) => ({ id: a.id, slug: a.slug, title: a.title, category: a.category, thumb: a.thumb, studio: a.studio })) });
+}));
+
 app.get("/api/assets", ah(async (req, res) => {
   const page = Math.max(1, parseInt(req.query.page, 10) || 1);
   let ids = null;
@@ -232,10 +335,20 @@ app.get("/api/assets", ah(async (req, res) => {
     ids = (await collectionRows(c)).map((r) => r.id);
     if (!ids.length) ids = [0];
   }
-  const out = await searchAssets({ q: req.query.q, category: req.query.category, format: req.query.format, sort: req.query.sort, ids, page });
+  const out = await searchAssets({
+    q: req.query.q,
+    category: req.query.category,
+    format: req.query.format,
+    orientation: String(req.query.orientation || ""),
+    type: String(req.query.type || ""),
+    sort: req.query.sort,
+    ids,
+    page
+  });
   res.set("Cache-Control", req.query.ids ? "no-store" : cdn(30));
   res.json(out);
 }));
+
 app.get("/api/assets/:id", ah(async (req, res) => {
   const id = parseId(req.params.id);
   const { data: row, error } = await sb().from("ga_assets").select(COLS).eq("id", id).maybeSingle();
@@ -245,10 +358,11 @@ app.get("/api/assets/:id", ah(async (req, res) => {
   res.set("Cache-Control", cdn(15));
   res.json({ ...publicAsset(row), similar: (similar || []).map(publicAsset) });
 }));
+
 const recentDl = new Map();
 const BOT = /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|curl|wget|python-requests|headless/i;
 async function fileAvailable(row) {
-  if (row.file_path.startsWith("/")) {
+  if (row.file_path && row.file_path.startsWith("/")) {
     const publicDir = path.resolve(__dirname, "public");
     const rel = row.file_path.replace(/^\/+/, "");
     const f = path.resolve(publicDir, rel);
@@ -261,12 +375,24 @@ async function fileAvailable(row) {
     return false;
   }
 }
+
 app.get("/api/assets/:id/download", dlLimiter, ah(async (req, res) => {
   const id = parseId(req.params.id);
   const { data: row, error } = await sb().from("ga_assets").select("title, format, file_path").eq("id", id).maybeSingle();
   if (error) throw error;
   if (!row) throw fail(404, "Introuvable");
   res.set("Cache-Control", "no-store");
+
+  if (row.imported && row.file_path && row.file_path.startsWith("/imported/")) {
+    const publicDir = path.resolve(__dirname, "public");
+    const abs = path.resolve(publicDir, row.file_path.replace(/^\/+/, ""));
+    if (abs.startsWith(path.join(publicDir, "imported") + path.sep) && fs.existsSync(abs)) {
+      const nice = row.title.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "ressource";
+      await sb().rpc("ga_bump", { asset_id: id, col: "downloads", delta: 1 });
+      return res.set("Content-Type", "image/webp").set("Content-Disposition", `attachment; filename="${nice}.webp"`).sendFile(abs);
+    }
+  }
+
   if (!(await fileAvailable(row))) {
     const slug = studio.nameOf(row.file_path);
     const showPath = path.join(__dirname, "public", "showcase", `${slug}.webp`);
@@ -294,6 +420,7 @@ app.get("/api/assets/:id/download", dlLimiter, ah(async (req, res) => {
   const nice = row.title.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "asset";
   res.redirect(302, `${publicUrl(row.file_path)}?download=${encodeURIComponent(`${nice}.${row.format}`)}`);
 }));
+
 const recentLikes = new Map();
 app.post("/api/assets/:id/like", writeLimiter, ah(async (req, res) => {
   const id = parseId(req.params.id);
@@ -311,6 +438,7 @@ app.post("/api/assets/:id/like", writeLimiter, ah(async (req, res) => {
   if (data == null) throw fail(404, "Introuvable");
   res.json({ likes: Math.max(0, data) });
 }));
+
 const SVG_UNSAFE = /<script[\s>]|<foreignObject[\s>]|javascript\s*:|on[a-z]+\s*=/i;
 const MAGIC = {
   psd: (b) => b.toString("latin1", 0, 4) === "8BPS",
@@ -334,6 +462,56 @@ async function magicOk(filePath, format) {
     return false;
   }
 }
+
+// --- Admin Auth & First-Run Setup ---
+app.get("/api/admin/status", (req, res) => {
+  res.json({
+    ...adminAuth.getStatus(),
+    supabaseConfigured: hasServiceKey(),
+    uploadEnabled: hasServiceKey(),
+    categories: CATEGORIES,
+    formats: [...FORMATS],
+    maxMb: MAX_FILE_MB
+  });
+});
+
+app.post("/api/admin/setup", loginLimiter, (req, res) => {
+  const password = req.body && req.body.password;
+  const session = adminAuth.setupPassword(password);
+  res.status(201).json({
+    ok: true,
+    session,
+    uploadEnabled: hasServiceKey(),
+    categories: CATEGORIES,
+    formats: [...FORMATS],
+    maxMb: MAX_FILE_MB
+  });
+});
+
+app.post("/api/admin/login", loginLimiter, (req, res) => {
+  const status = adminAuth.getStatus();
+  if (!status.configured) {
+    return res.status(409).json({ error: "Configuration initiale requise.", setupRequired: true });
+  }
+  const input = adminAuth.extractToken(req) || String(req.body && req.body.password || "");
+  const verified = adminAuth.verifyCredentials(input);
+  if (!verified) return res.status(401).json({ error: "Identifiant d’administration invalide." });
+  res.json({
+    ok: true,
+    session: verified.session,
+    mode: verified.mode,
+    uploadEnabled: hasServiceKey(),
+    categories: CATEGORIES,
+    formats: [...FORMATS],
+    maxMb: MAX_FILE_MB
+  });
+});
+
+app.post("/api/admin/logout", (req, res) => {
+  adminAuth.revokeSession(adminAuth.extractToken(req));
+  res.json({ ok: true });
+});
+
 app.post("/api/admin/upload-urls", writeLimiter, requireAdmin, ah(async (req, res) => {
   const format = String(req.body && req.body.format || "").toLowerCase().replace("jpeg", "jpg");
   if (!FORMATS.has(format)) throw fail(400, "Format accepté : PNG, PSD, JPG, WEBP, SVG");
@@ -344,6 +522,7 @@ app.post("/api/admin/upload-urls", writeLimiter, requireAdmin, ah(async (req, re
   if (t.error) throw t.error;
   res.json({ format, maxMb: MAX_FILE_MB, file: { path: filePath, url: f.data.signedUrl }, thumb: { path: thumbPath, url: t.data.signedUrl } });
 }));
+
 app.post("/api/admin/assets", writeLimiter, requireAdmin, ah(async (req, res) => {
   const b = req.body || {};
   const fm = /^files\/([a-f0-9]{20})\.(png|psd|jpg|webp|svg)$/.exec(String(b.filePath));
@@ -382,17 +561,12 @@ app.post("/api/admin/assets", writeLimiter, requireAdmin, ah(async (req, res) =>
   ALL.at = 0;
   res.status(201).json({ id: data.id });
 }));
-const loginLimiter = rateLimit({ windowMs: 6e4, limit: 10, standardHeaders: true, legacyHeaders: false });
-app.post("/api/admin/login", loginLimiter, requireAdmin, (req, res) => {
-  noStore(res);
-  res.json({ ok: true, uploadEnabled: hasServiceKey(), categories: CATEGORIES, formats: [...FORMATS], maxMb: MAX_FILE_MB });
-});
+
 app.get("/api/admin/stats", requireAdmin, ah(async (req, res) => {
-  noStore(res);
   res.json(await adminRpc(req, "ga_admin_stats"));
 }));
+
 app.get("/api/admin/assets", requireAdmin, ah(async (req, res) => {
-  noStore(res);
   const page = Math.max(1, parseInt(req.query.page, 10) || 1);
   const lim = 30;
   const data = await adminRpc(req, "ga_admin_list", {
@@ -406,9 +580,13 @@ app.get("/api/admin/assets", requireAdmin, ah(async (req, res) => {
     total: data.total,
     page,
     hasMore: page * lim < data.total,
-    items: data.items.map((r) => ({ ...r, thumb: publicUrl(r.thumb_path), fileUrl: publicUrl(r.file_path), slug: `${r.id}-${slugify(r.title)}` }))
+    items: data.items.map((r) => {
+      const a = publicAsset(r);
+      return { ...r, thumb: a.thumb, fileUrl: a.preview, slug: a.slug, imported: a.imported, sourceLabel: a.sourceLabel, license: a.license };
+    })
   });
 }));
+
 app.patch("/api/admin/assets/:id", writeLimiter, requireAdmin, ah(async (req, res) => {
   const id = parseId(req.params.id);
   const b = req.body || {};
@@ -432,31 +610,119 @@ app.patch("/api/admin/assets/:id", writeLimiter, requireAdmin, ah(async (req, re
   const row = await adminRpc(req, "ga_admin_update", { p_id: id, p: patch });
   if (!row) throw fail(404, "Introuvable");
   ALL.at = 0;
-  noStore(res);
-  res.json({ ok: true, item: { ...row, thumb: publicUrl(row.thumb_path), slug: `${row.id}-${slugify(row.title)}` } });
+  res.json({ ok: true, item: { ...row, thumb: publicAsset(row).thumb, slug: `${row.id}-${slugify(row.title)}` } });
 }));
+
 const deleteAsset = ah(async (req, res) => {
   const id = parseId(req.params.id);
   const paths = await adminRpc(req, "ga_admin_delete", { p_id: id });
   if (!paths) throw fail(404, "Introuvable");
   let filesRemoved = false;
-  if (hasServiceKey() && !/^\//.test(paths.file_path)) {
+  if (hasServiceKey() && paths.file_path && !/^\//.test(paths.file_path)) {
     try {
       await bucket().remove([paths.file_path, paths.thumb_path]);
       filesRemoved = true;
-    } catch {
-    }
+    } catch {}
   }
   ALL.at = 0;
-  noStore(res);
   res.json({ ok: true, filesRemoved });
 });
 app.delete("/api/admin/assets/:id", writeLimiter, requireAdmin, deleteAsset);
 app.delete("/api/assets/:id", writeLimiter, requireAdmin, deleteAsset);
+
+// --- Creative Discovery Admin API ---
+app.get("/api/admin/discovery/sources", requireAdmin, (req, res) => {
+  res.json({ sources: discovery.getSourcesStatus(), stages: discovery.WORKFLOW_STAGES });
+});
+
+app.get("/api/admin/discovery/search", requireAdmin, ah(async (req, res) => {
+  const q = String(req.query.q || "").trim().slice(0, 100);
+  if (!q) throw fail(400, "Saisissez un mot-clé de recherche.");
+  const source = String(req.query.source || "all");
+  const page = parseInt(req.query.page, 10) || 1;
+  const orientation = String(req.query.orientation || "");
+  const includeBy = req.query.includeBy === "1";
+  const result = await discovery.searchDiscovery({ q, source, page, orientation, includeBy });
+  res.json(result);
+}));
+
+app.get("/api/admin/discovery/queue", requireAdmin, (req, res) => {
+  res.json(discovery.getQueueSummary());
+});
+
+app.post("/api/admin/discovery/import", writeLimiter, requireAdmin, ah(async (req, res) => {
+  const item = await discovery.importCandidate(req.body && req.body.candidate ? req.body.candidate : req.body);
+  res.status(201).json({ ok: true, item });
+}));
+
+app.post("/api/admin/discovery/import-batch", writeLimiter, requireAdmin, ah(async (req, res) => {
+  const list = Array.isArray(req.body && req.body.candidates) ? req.body.candidates.slice(0, 12) : [];
+  if (!list.length) throw fail(400, "Aucun élément sélectionné.");
+  const imported = [];
+  const errors = [];
+  for (const c of list) {
+    try {
+      imported.push(await discovery.importCandidate(c));
+    } catch (e) {
+      errors.push({ title: c && c.title || "Élément", error: e.message || "Erreur import" });
+    }
+  }
+  res.json({ ok: true, imported, errors });
+}));
+
+app.patch("/api/admin/discovery/item/:id", writeLimiter, requireAdmin, (req, res) => {
+  const id = String(req.params.id || "");
+  if (!/^dsc-[a-f0-9]{12}$/.test(id)) throw fail(400, "Identifiant invalide");
+  const updated = discovery.updateQueueItem(id, req.body || {});
+  if (!updated) throw fail(404, "Élément introuvable");
+  res.json({ ok: true, item: updated });
+});
+
+app.delete("/api/admin/discovery/item/:id", writeLimiter, requireAdmin, (req, res) => {
+  const id = String(req.params.id || "");
+  if (!/^dsc-[a-f0-9]{12}$/.test(id)) throw fail(400, "Identifiant invalide");
+  const removed = discovery.deleteQueueItem(id);
+  if (!removed) throw fail(404, "Élément introuvable");
+  ALL.at = 0;
+  res.json({ ok: true });
+});
+
+app.post("/api/admin/discovery/publish/:id", writeLimiter, requireAdmin, (req, res) => {
+  const id = String(req.params.id || "");
+  if (!/^dsc-[a-f0-9]{12}$/.test(id)) throw fail(400, "Identifiant invalide");
+  const result = discovery.publishQueueItem(id);
+  ALL.at = 0;
+  res.json({ ok: true, ...result });
+});
+
+app.get("/api/admin/discovery/watches", requireAdmin, (req, res) => {
+  res.json({ watches: discovery.listWatches() });
+});
+
+app.post("/api/admin/discovery/watches", writeLimiter, requireAdmin, (req, res) => {
+  const watch = discovery.addWatch(req.body || {});
+  res.status(201).json({ ok: true, watch });
+});
+
+app.delete("/api/admin/discovery/watches/:id", writeLimiter, requireAdmin, (req, res) => {
+  const id = String(req.params.id || "");
+  if (!/^w-[a-f0-9]{8}$/.test(id)) throw fail(400, "Identifiant invalide");
+  if (!discovery.removeWatch(id)) throw fail(404, "Veille introuvable");
+  res.json({ ok: true });
+});
+
+app.post("/api/admin/discovery/watches/:id/run", writeLimiter, requireAdmin, ah(async (req, res) => {
+  const id = String(req.params.id || "");
+  if (!/^w-[a-f0-9]{8}$/.test(id)) throw fail(400, "Identifiant invalide");
+  const result = await discovery.runWatch(id);
+  res.json(result);
+}));
+
 app.get("/api/studio/templates", ah(async (req, res) => {
   const rows = await allAssets();
   const items = [];
   for (const r of rows) {
+    if (r.imported) continue;
     const d = studio.info(r.file_path);
     if (!d) continue;
     const a = publicAsset(r);
@@ -464,14 +730,16 @@ app.get("/api/studio/templates", ah(async (req, res) => {
   }
   res.set("Cache-Control", cdn(300, 3600)).json({ items });
 }));
+
 app.get("/api/studio/template/:id", ah(async (req, res) => {
   const id = parseInt(req.params.id, 10);
   const r = Number.isSafeInteger(id) ? (await allAssets()).find((x) => x.id === id) : null;
-  const tplUrl = r ? studio.urlOf(r.file_path) : null;
+  const tplUrl = r && !r.imported ? studio.urlOf(r.file_path) : null;
   if (!r || !tplUrl) return res.status(404).json({ error: "Modèle indisponible dans Studio" });
   const a = publicAsset(r);
   res.set("Cache-Control", cdn(300, 3600)).json({ id: a.id, slug: a.slug, title: a.title, url: tplUrl });
 }));
+
 app.get("/api/photos", ah(async (req, res) => {
   try {
     const d = await photos.search({ q: String(req.query.q || ""), page: parseInt(req.query.page, 10) || 1, orientation: String(req.query.o || ""), type: req.query.t === "illustration" ? "illustration" : "photo" });
@@ -481,6 +749,7 @@ app.get("/api/photos", ah(async (req, res) => {
     res.status(502).set("Cache-Control", "no-store").json({ error: "La recherche de photos est momentanément indisponible. Réessayez dans un instant." });
   }
 }));
+
 const aiLimiter = rateLimit({ windowMs: 36e5, limit: 15, standardHeaders: false, legacyHeaders: false, message: { error: AI_BUSY } });
 app.post("/api/assistant", aiLimiter, async (req, res) => {
   const q = String(req.body?.question || "").trim().slice(0, 600);
@@ -488,10 +757,13 @@ app.post("/api/assistant", aiLimiter, async (req, res) => {
   const answer = await askGemini(q, String(req.body?.context || "").slice(0, 1500));
   return answer ? res.json({ answer }) : res.status(503).json({ error: AI_BUSY });
 });
+
 app.get("/api/health", (req, res) => {
   res.set("Cache-Control", "no-store").json({ ok: true, studioCount: studio.count(), flagshipCount: studio.flagshipCount() });
 });
+
 app.use("/api", (req, res) => res.status(404).json({ error: "Route inconnue" }));
+
 const TEMPLATE = fs.readFileSync(path.join(__dirname, "views", "index.html"), "utf8");
 const SAFE_HOST = /^[a-z0-9.-]+(:\d{1,5})?$/i;
 const siteUrl = (req) => {
@@ -508,34 +780,39 @@ const filterParams = (q) => ({
   q: String(q.q || "").trim().slice(0, 100),
   category: CATEGORY_SLUGS[q.category] || (CATEGORIES.includes(q.category) ? q.category : null),
   format: FORMATS.has(String(q.format)) ? String(q.format) : "",
+  orientation: ORIENTATIONS.has(String(q.orientation)) ? String(q.orientation) : "",
+  type: ASSET_TYPES.has(String(q.type)) ? String(q.type) : "",
   sort: SORTS.includes(q.sort) ? q.sort : "recent"
 });
+
 app.get("/", ah(async (req, res) => {
   if (req.query.q || req.query.format || req.query.sort) return res.redirect(301, "/explorer?" + new URLSearchParams(req.query));
-  const [meta, list, popular, liked, ...collections] = await Promise.all([
+  const [meta, list, ...collections] = await Promise.all([
     getMeta(),
-    searchAssets({ lim: 18 }),
-    searchAssets({ sort: "popular", lim: 8 }),
-    searchAssets({ sort: "liked", lim: 20 }),
+    searchAssets({ lim: 24 }),
     ...COLLECTIONS.map((c) => collectionSummary(c, 1))
   ]);
-  html(res, 200, renderPage(TEMPLATE, { kind: "home", base: siteUrl(req), meta, list, popular: popular.items.filter((a) => a.downloads > 0), liked: liked.items, collections: collections.filter((c) => c.count > 0).slice(0, 6) }));
+  html(res, 200, renderPage(TEMPLATE, { kind: "home", base: siteUrl(req), meta, list, collections: collections.filter((c) => c.count > 0).slice(0, 6) }));
 }));
+
 app.get("/explorer", ah(async (req, res) => {
   const f = filterParams(req.query);
   const page = Math.max(1, parseInt(req.query.page, 10) || 1);
   const [meta, list] = await Promise.all([getMeta(), searchAssets({ ...f, page })]);
-  html(res, 200, renderPage(TEMPLATE, { kind: "explore", base: siteUrl(req), meta, list, filters: f, noindexQuery: Boolean(f.q || f.format || f.sort !== "recent" || f.category || page > 1) }), 30);
+  html(res, 200, renderPage(TEMPLATE, { kind: "explore", base: siteUrl(req), meta, list, filters: f, noindexQuery: Boolean(f.q || f.format || f.orientation || f.type || f.sort !== "recent" || f.category || page > 1) }), 30);
 }));
+
 app.get("/categories", ah(async (req, res) => {
   const meta = await getMeta();
   html(res, 200, renderPage(TEMPLATE, { kind: "categories", base: siteUrl(req), meta, list: { items: [], total: 0 } }));
 }));
+
 app.get("/collections", ah(async (req, res) => {
   const [meta, ...all] = await Promise.all([getMeta(), ...COLLECTIONS.map((c) => collectionSummary(c, 3))]);
   const collections = all.filter((c) => c.count > 0);
   html(res, 200, renderPage(TEMPLATE, { kind: "collections", base: siteUrl(req), meta, list: { items: [], total: 0 }, collections }));
 }));
+
 app.get("/photos/img/:id", imgLimiter, ah(async (req, res) => {
   const id = String(req.params.id);
   if (photos.LIB_ID.test(id)) {
@@ -554,28 +831,39 @@ app.get("/photos/img/:id", imgLimiter, ah(async (req, res) => {
     res.status(e.status === 404 ? 404 : 502).set("Cache-Control", "no-store").type("text/plain").send("Image indisponible");
   }
 }));
+
 app.get("/photos", ah(async (req, res) => {
   const meta = await getMeta();
   html(res, 200, renderPage(TEMPLATE, { kind: "photos", base: siteUrl(req), meta, list: { items: [], total: 0 } }), 300);
 }));
+
 app.get("/favoris", ah(async (req, res) => {
   const meta = await getMeta();
   html(res, 200, renderPage(TEMPLATE, { kind: "favorites", base: siteUrl(req), meta, list: { items: [], total: 0 } }), 600);
 }));
+
+app.get("/espace", ah(async (req, res) => {
+  const meta = await getMeta();
+  html(res, 200, renderPage(TEMPLATE, { kind: "workspace", base: siteUrl(req), meta, list: { items: [], total: 0 } }), 600);
+}));
+
 app.get("/admin", (req, res) => {
   res.set("X-Robots-Tag", "noindex, nofollow, noarchive").set("Cache-Control", "no-store").sendFile(path.join(__dirname, "views", "admin.html"));
 });
+
 const studioShell = (req, res) => {
   res.status(200).set("Content-Type", "text/html; charset=utf-8").set("Cache-Control", "no-cache").set("X-Robots-Tag", "noindex, nofollow").send(studio.shell());
 };
 app.get("/studio", (req, res) => res.redirect(302, "/studio/new"));
 app.get(/^\/studio\/(new|p-[a-z0-9]+|\d+)\/?$/i, studioShell);
+
 app.get("/c/:slug", ah(async (req, res) => {
   const category = CATEGORY_SLUGS[req.params.slug];
   if (!category) return res.redirect(301, "/");
   const [meta, list] = await Promise.all([getMeta(), searchAssets({ category })]);
   html(res, 200, renderPage(TEMPLATE, { kind: "category", base: siteUrl(req), meta, list, category, slug: req.params.slug }));
 }));
+
 app.get("/collections/:slug", ah(async (req, res) => {
   const collection = BY_SLUG[req.params.slug];
   if (!collection) return res.redirect(301, "/");
@@ -583,6 +871,7 @@ app.get("/collections/:slug", ah(async (req, res) => {
   const [meta, list] = await Promise.all([getMeta(), searchAssets({ ids: ids.length ? ids : [0] })]);
   html(res, 200, renderPage(TEMPLATE, { kind: "collection", base: siteUrl(req), meta, list, collection }));
 }));
+
 app.get("/a/:slug", ah(async (req, res) => {
   const id = parseInt(req.params.slug, 10);
   if (!Number.isSafeInteger(id) || id < 1) return res.redirect(301, "/");
@@ -595,17 +884,20 @@ app.get("/a/:slug", ah(async (req, res) => {
   const { data: sim } = await sb().from("ga_assets").select(COLS).eq("category", row.category).neq("id", id).order("downloads", { ascending: false }).order("id", { ascending: false }).limit(8);
   html(res, 200, renderPage(TEMPLATE, { kind: "asset", base: siteUrl(req), meta, list, asset, dlError: req.query.dl === "indisponible", similar: (sim || []).map(publicAsset) }));
 }));
+
 app.get("/sitemap.xml", ah(async (req, res) => {
   const data = await allAssets();
   res.set("Content-Type", "application/xml; charset=utf-8").set("Cache-Control", cdn(3600, 86400)).send(sitemap(siteUrl(req), data.map(publicAsset)));
 }));
 app.get("/robots.txt", (req, res) => res.type("text/plain").set("Cache-Control", cdn(3600, 86400)).send(robots(siteUrl(req))));
 app.use(express.static(path.join(__dirname, "public"), { maxAge: "1h", index: false, extensions: ["html"] }));
+
 app.use((err, req, res, next) => {
   const status = err.status || 500;
   if (status >= 500) console.error(err);
   res.status(status).json({ error: status < 500 || err.expose ? err.message : "Erreur serveur" });
 });
+
 if (require.main === module) {
   app.listen(PORT, "0.0.0.0", () => console.log(`GratLab Assets → http://0.0.0.0:${PORT}`));
 }

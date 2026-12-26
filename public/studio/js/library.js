@@ -49,11 +49,11 @@
     ["Pin de lieu", "M50 96 C20 62 14 48 14 36 A36 36 0 0 1 86 36 C86 48 80 62 50 96 Z", "fill"]
   ];
   GL.PALETTES = [
-    ["GratLab", ["#E4007C", "#00A3D9", "#FFD200", "#15181B", "#F6F6F4"]],
+    ["GratLab", ["#1455FF", "#0B0D11", "#F59E0B", "#FFFFFF", "#ECEEF2"]],
     ["Nuit et or", ["#0C1226", "#1B2547", "#E9C46A", "#FBFAF7", "#8A94B5"]],
     ["Forêt", ["#0E2A22", "#1F9D6B", "#D6F26B", "#F3FAEE", "#12382C"]],
     ["Océan", ["#06263A", "#0A8FD1", "#8FE3F5", "#EEFAFF", "#0C3C5C"]],
-    ["Prune", ["#2B0B2E", "#E4007C", "#FF9BC9", "#FFF1F8", "#5A1A5E"]],
+    ["Prune", ["#2B0B2E", "#B83280", "#F687B3", "#FFF1F8", "#5A1A5E"]],
     ["Sable", ["#2A2118", "#C98A3E", "#F2D49B", "#FBF5E9", "#6B4E2A"]],
     ["Neutres", ["#000000", "#333333", "#777777", "#CCCCCC", "#FFFFFF"]],
     ["Wax", ["#D7561F", "#0F5C6E", "#F2B33D", "#1D1410", "#F5E9D6"]],
@@ -68,11 +68,11 @@
   ];
   GL.GRADIENTS = [
     { angle: 160, stops: [[0, "#0C1226"], [1, "#1B2547"]] },
-    { angle: 135, stops: [[0, "#E4007C"], [1, "#FFD200"]] },
+    { angle: 135, stops: [[0, "#1455FF"], [1, "#0B0D11"]] },
     { angle: 180, stops: [[0, "#06263A"], [1, "#0A8FD1"]] },
     { angle: 135, stops: [[0, "#0E2A22"], [1, "#1F9D6B"]] },
     { angle: 160, stops: [[0, "#FBF5E9"], [1, "#F2D49B"]] },
-    { angle: 135, stops: [[0, "#2B0B2E"], [1, "#E4007C"]] },
+    { angle: 135, stops: [[0, "#1455FF"], [1, "#F59E0B"]] },
     { angle: 160, stops: [[0, "#6C5CFF"], [1, "#19D3C5"]] },
     { angle: 150, stops: [[0, "#FF5A36"], [1, "#FFC24D"]] },
     { angle: 180, stops: [[0, "#F7DDD6"], [1, "#FFF4EE"]] },
