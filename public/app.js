@@ -95,13 +95,13 @@
   const dlIco = '<svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12m0 0-4-4m4 4 4-4M4 20h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const editIco = '<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4ZM13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const cardHtml = (a) => {
-    const isCover = Boolean(a.scene && !a.transparent);
-    const ratio = a.scene ? (a.width && a.height ? Math.min(1.5, Math.max(0.68, a.width / a.height)).toFixed(3) : "0.800") : ratioOf(a);
+    const isNative = Boolean(a.scene && a.width && a.height);
+    const ratio = isNative ? (a.width / a.height).toFixed(4) : ratioOf(a);
     return `<li class="card" data-id="${a.id}" data-cat="${esc(a.category)}" style="--tint:${esc(a.color || "#ecece8")}">
-<div class="card-media"><a href="/a/${esc(a.slug)}" class="card-link" aria-label="${esc(a.title)}, ${esc(a.format.toUpperCase())}" tabindex="-1"><span class="card-img${a.transparent ? " transp" : ""}${isCover ? " cover" : ""}" style="aspect-ratio:${ratio}"><img src="${esc(a.scene || a.thumb)}" alt="${esc(a.title)}" width="${a.width || 640}" height="${a.height || 800}" loading="lazy" decoding="async"></span></a>
-<button class="fav" type="button" data-fav="${a.id}" aria-pressed="false" aria-label="Ajouter « ${esc(a.title)} » aux favoris">${heart}</button>
-${a.studio ? `<a class="card-quick" href="/studio/${a.id}">${editIco}<span>Modifier</span></a>` : ""}</div>
-<div class="card-meta"><a class="card-title" href="/a/${esc(a.slug)}">${esc(a.title)}</a><p class="card-sub"><span>${esc(a.category)}</span><span aria-hidden="true">·</span><span>${esc(a.format.toUpperCase())}</span>${a.studio ? `<span aria-hidden="true">·</span><a class="card-studio-link" href="/studio/${a.id}">Studio</a>` : ""}${a.downloads > 0 ? `<span aria-hidden="true">·</span><span class="dlc" title="Téléchargements">${dlIco}${a.downloads}</span>` : ""}</p></div></li>`;
+<div class="card-media"><a href="/a/${esc(a.slug)}" class="card-link" aria-label="${esc(a.title)}, ${esc(a.format.toUpperCase())}"><span class="card-img${a.transparent ? " transp" : ""}" style="aspect-ratio:${ratio}"><img src="${esc(a.scene || a.thumb)}" alt="${esc(a.title)}" width="${a.width || 640}" height="${a.height || 800}" loading="lazy" decoding="async"></span></a>
+<div class="card-hover"><div class="card-hover-top"><button class="fav-pin" type="button" data-fav="${a.id}" aria-pressed="false" aria-label="Ajouter « ${esc(a.title)} » aux favoris">${heart}</button><a class="dl-pin" href="/api/assets/${a.id}/download" rel="nofollow" download aria-label="Télécharger « ${esc(a.title)} » en HD">${dlIco}</a></div>
+<div class="card-hover-bot">${a.studio ? `<a class="edit-pin" href="/studio/${a.id}">${editIco}<span>Modifier</span></a>` : `<a class="edit-pin" href="/a/${esc(a.slug)}"><span>Voir la fiche</span></a>`}</div></div></div>
+<div class="card-meta"><a class="card-title" href="/a/${esc(a.slug)}">${esc(a.title)}</a><p class="card-sub"><span>${esc(a.category)}</span><span aria-hidden="true">·</span><span>${a.width}×${a.height}</span></p></div></li>`;
   };
   const grid = () => $("grid");
   function paint(items, replace) {
