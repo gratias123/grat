@@ -93,10 +93,16 @@
   const ratioOf = (a) => Math.min(1.6, Math.max(0.75, a.width && a.height ? a.width / a.height : 0.8)).toFixed(3);
   const heart = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-4.6-9.3-9A5.3 5.3 0 0 1 12 6.5 5.3 5.3 0 0 1 21.3 12C19 16.4 12 21 12 21Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
   const dlIco = '<svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12m0 0-4-4m4 4 4-4M4 20h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  const cardHtml = (a) => `<li class="card" data-id="${a.id}" style="--tint:${esc(a.color || "#e4e8e2")}">
-<a href="/a/${esc(a.slug)}" class="card-link" aria-label="${esc(a.title)}, ${esc(a.format.toUpperCase())}" tabindex="-1"><span class="card-img${a.transparent ? " transp" : ""}${a.scene ? " scene" : ""}" style="aspect-ratio:${a.scene ? "4/5" : ratioOf(a)}"><img src="${esc(a.scene || a.thumb)}" alt="${esc(a.title)}" width="${a.scene ? 800 : a.width || 640}" height="${a.scene ? 1000 : a.height || 800}" loading="lazy" decoding="async"></span></a>
+  const editIco = '<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4ZM13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const cardHtml = (a) => {
+    const isCover = Boolean(a.scene && !a.transparent);
+    const ratio = a.scene ? (a.width && a.height ? Math.min(1.5, Math.max(0.68, a.width / a.height)).toFixed(3) : "0.800") : ratioOf(a);
+    return `<li class="card" data-id="${a.id}" data-cat="${esc(a.category)}" style="--tint:${esc(a.color || "#ecece8")}">
+<div class="card-media"><a href="/a/${esc(a.slug)}" class="card-link" aria-label="${esc(a.title)}, ${esc(a.format.toUpperCase())}" tabindex="-1"><span class="card-img${a.transparent ? " transp" : ""}${isCover ? " cover" : ""}" style="aspect-ratio:${ratio}"><img src="${esc(a.scene || a.thumb)}" alt="${esc(a.title)}" width="${a.width || 640}" height="${a.height || 800}" loading="lazy" decoding="async"></span></a>
 <button class="fav" type="button" data-fav="${a.id}" aria-pressed="false" aria-label="Ajouter « ${esc(a.title)} » aux favoris">${heart}</button>
-<div class="card-meta"><a class="card-title" href="/a/${esc(a.slug)}">${esc(a.title)}</a><p class="card-sub"><span>${esc(a.category)}</span><span class="fmt fmt-${esc(a.format)}">${esc(a.format.toUpperCase())}</span><span class="free">Gratuit</span>${a.downloads > 0 ? `<span class="dlc" title="Téléchargements">${dlIco}${a.downloads}</span>` : ""}</p>${a.studio ? `<a class="card-edit" href="/studio/${a.id}">Personnaliser</a>` : ""}</div></li>`;
+${a.studio ? `<a class="card-quick" href="/studio/${a.id}">${editIco}<span>Modifier</span></a>` : ""}</div>
+<div class="card-meta"><a class="card-title" href="/a/${esc(a.slug)}">${esc(a.title)}</a><p class="card-sub"><span>${esc(a.category)}</span><span aria-hidden="true">·</span><span>${esc(a.format.toUpperCase())}</span>${a.studio ? `<span aria-hidden="true">·</span><a class="card-studio-link" href="/studio/${a.id}">Studio</a>` : ""}${a.downloads > 0 ? `<span aria-hidden="true">·</span><span class="dlc" title="Téléchargements">${dlIco}${a.downloads}</span>` : ""}</p></div></li>`;
+  };
   const grid = () => $("grid");
   function paint(items, replace) {
     const g = grid();
@@ -410,6 +416,21 @@
       toast(url);
     }
   });
+
+  /* ---------- Filtre instantané des modèles vedettes (accueil) ---------- */
+  const hTabs = $("homeTabs");
+  const hGrid = $("homeGrid");
+  if (hTabs && hGrid) {
+    hTabs.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-hcat]");
+      if (!btn) return;
+      const cat = btn.dataset.hcat || "";
+      hTabs.querySelectorAll("[data-hcat]").forEach((b) => b.setAttribute("aria-selected", String(b === btn)));
+      hGrid.querySelectorAll(".card").forEach((li) => {
+        li.hidden = Boolean(cat && li.dataset.cat !== cat);
+      });
+    });
+  }
 
   /* ---------- Global ---------- */
   document.addEventListener("keydown", (e) => {

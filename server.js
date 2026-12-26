@@ -13,6 +13,7 @@ const { renderPage, sitemap, robots } = require("./lib/seo");
 const { BY_SLUG, COLLECTIONS, belongs } = require("./lib/collections");
 const studio = require("./lib/studio");
 const photos = require("./lib/photos");
+try { require("./scripts/ensure-runtime").ensureRuntime(); } catch (_) {}
 const PORT = process.env.PORT || 3e3;
 const PAGE_SIZE = 24;
 const SORTS = ["recent", "popular", "downloads", "liked", "oldest"];
@@ -163,9 +164,10 @@ const coverFit = (r) => {
   return k >= 0.7 && k <= 1.5 && !/^icone/i.test(String(r.file_path).split("/").pop());
 };
 const pickCovers = (rows, n) => {
-  const good = rows.filter(coverFit);
-  const rest = rows.filter((r) => !coverFit(r));
-  return good.concat(rest).slice(0, n);
+  const show = rows.filter((r) => showcaseKey(r.thumb_path));
+  const good = rows.filter((r) => !showcaseKey(r.thumb_path) && coverFit(r));
+  const rest = rows.filter((r) => !showcaseKey(r.thumb_path) && !coverFit(r));
+  return show.concat(good, rest).slice(0, n);
 };
 async function collectionSummary(c, n) {
   const rows = await collectionRows(c);
@@ -266,6 +268,20 @@ app.get("/api/assets/:id/download", dlLimiter, ah(async (req, res) => {
   if (!row) throw fail(404, "Introuvable");
   res.set("Cache-Control", "no-store");
   if (!(await fileAvailable(row))) {
+    const slug = studio.nameOf(row.file_path);
+    const showPath = path.join(__dirname, "public", "showcase", `${slug}.webp`);
+    if (SHOWCASE.has(slug) && fs.existsSync(showPath)) {
+      const sharp = require("sharp");
+      const nice = row.title.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "design";
+      const pngBuf = await sharp(showPath).png({ compressionLevel: 7 }).toBuffer();
+      const key = `${req.ip}:${id}`, now = Date.now();
+      if (req.method === "GET" && !BOT.test(req.get("user-agent") || "") && !(recentDl.get(key) > now - 6e5)) {
+        recentDl.set(key, now);
+        if (recentDl.size > 5e3) for (const [k, t] of recentDl) if (t < now - 6e5) recentDl.delete(k);
+        await sb().rpc("ga_bump", { asset_id: id, col: "downloads", delta: 1 });
+      }
+      return res.set("Content-Type", "image/png").set("Content-Disposition", `attachment; filename="${nice}.png"`).send(pngBuf);
+    }
     return res.redirect(302, `/a/${id}-${slugify(row.title)}?dl=indisponible`);
   }
   const key = `${req.ip}:${id}`, now = Date.now();
@@ -444,16 +460,17 @@ app.get("/api/studio/templates", ah(async (req, res) => {
     const d = studio.info(r.file_path);
     if (!d) continue;
     const a = publicAsset(r);
-    items.push({ id: a.id, title: a.title, category: a.category, thumb: a.thumb, tags: (a.tags || []).slice(0, 12), w: d.w, h: d.h, texts: d.texts, images: d.images });
+    items.push({ id: a.id, title: a.title, category: a.category, thumb: a.thumb, tags: (a.tags || []).slice(0, 12), w: d.w, h: d.h, texts: d.texts, images: d.images, flagship: Boolean(d.flagship) });
   }
   res.set("Cache-Control", cdn(300, 3600)).json({ items });
 }));
 app.get("/api/studio/template/:id", ah(async (req, res) => {
   const id = parseInt(req.params.id, 10);
   const r = Number.isSafeInteger(id) ? (await allAssets()).find((x) => x.id === id) : null;
-  if (!r || !studio.has(r.file_path)) return res.status(404).json({ error: "Modèle indisponible dans Studio" });
+  const tplUrl = r ? studio.urlOf(r.file_path) : null;
+  if (!r || !tplUrl) return res.status(404).json({ error: "Modèle indisponible dans Studio" });
   const a = publicAsset(r);
-  res.set("Cache-Control", cdn(300, 3600)).json({ id: a.id, slug: a.slug, title: a.title, url: `/studio/docs/${studio.nameOf(r.file_path)}.json` });
+  res.set("Cache-Control", cdn(300, 3600)).json({ id: a.id, slug: a.slug, title: a.title, url: tplUrl });
 }));
 app.get("/api/photos", ah(async (req, res) => {
   try {
@@ -472,7 +489,7 @@ app.post("/api/assistant", aiLimiter, async (req, res) => {
   return answer ? res.json({ answer }) : res.status(503).json({ error: AI_BUSY });
 });
 app.get("/api/health", (req, res) => {
-  res.set("Cache-Control", "no-store").json({ ok: true, studioCount: studio.count() });
+  res.set("Cache-Control", "no-store").json({ ok: true, studioCount: studio.count(), flagshipCount: studio.flagshipCount() });
 });
 app.use("/api", (req, res) => res.status(404).json({ error: "Route inconnue" }));
 const TEMPLATE = fs.readFileSync(path.join(__dirname, "views", "index.html"), "utf8");
@@ -497,7 +514,7 @@ app.get("/", ah(async (req, res) => {
   if (req.query.q || req.query.format || req.query.sort) return res.redirect(301, "/explorer?" + new URLSearchParams(req.query));
   const [meta, list, popular, liked, ...collections] = await Promise.all([
     getMeta(),
-    searchAssets({ lim: 12 }),
+    searchAssets({ lim: 18 }),
     searchAssets({ sort: "popular", lim: 8 }),
     searchAssets({ sort: "liked", lim: 20 }),
     ...COLLECTIONS.map((c) => collectionSummary(c, 1))

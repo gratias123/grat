@@ -1,0 +1,109 @@
+{
+  "format": "gratlab",
+  "version": 1,
+  "name": "Texture papier — Lin botanique",
+  "width": 1400,
+  "height": 1400,
+  "pages": [
+    {
+      "id": "p1",
+      "name": "Page 1",
+      "background": "#F1ECE2",
+      "objects": [
+        {
+          "id": "i212",
+          "type": "image",
+          "name": "Texture papier coton (remplaçable)",
+          "x": 0,
+          "y": 0,
+          "width": 1400,
+          "height": 1400,
+          "src": "/studio/bg/texture-lin-botanique.webp",
+          "crop": {
+            "zoom": 1,
+            "fx": 0.5,
+            "fy": 0.5
+          },
+          "opacity": 1,
+          "replaceable": true,
+          "locked": false
+        },
+        {
+          "id": "r213",
+          "type": "rect",
+          "name": "Bandeau texte",
+          "x": 120,
+          "y": 1000,
+          "width": 1160,
+          "height": 270,
+          "rx": 18,
+          "fill": "rgba(250,247,241,0.88)",
+          "stroke": "rgba(44,54,44,0.12)",
+          "strokeWidth": 1.5,
+          "opacity": 1,
+          "locked": false
+        },
+        {
+          "id": "t214",
+          "type": "text",
+          "name": "Kicker",
+          "x": 170,
+          "y": 1066.18,
+          "baseline": 1082,
+          "width": 1060,
+          "text": "PAPIER COTON  ·  TEXTURE ORGANIQUE",
+          "fontFamily": "DM Sans",
+          "fontWeight": 700,
+          "italic": false,
+          "fontSize": 18,
+          "fill": "#51614E",
+          "align": "left",
+          "letterSpacing": 3,
+          "lineHeight": 1.15,
+          "opacity": 1,
+          "editable": true
+        },
+        {
+          "id": "t215",
+          "type": "text",
+          "name": "Titre",
+          "x": 170,
+          "y": 1108.46,
+          "baseline": 1170,
+          "width": 1060,
+          "text": "Ombres d’olivier sur lin",
+          "fontFamily": "DM Serif Display",
+          "fontWeight": 400,
+          "italic": false,
+          "fontSize": 70,
+          "fill": "#1F261E",
+          "align": "left",
+          "letterSpacing": 0,
+          "lineHeight": 1.15,
+          "opacity": 1,
+          "editable": true
+        },
+        {
+          "id": "t216",
+          "type": "text",
+          "name": "Description",
+          "x": 170,
+          "y": 1203.14,
+          "baseline": 1226,
+          "width": 1060,
+          "text": "Idéal pour faire-part, papeterie, cosmétique et couvertures éditoriales.",
+          "fontFamily": "DM Sans",
+          "fontWeight": 400,
+          "italic": false,
+          "fontSize": 26,
+          "fill": "#4F574E",
+          "align": "left",
+          "letterSpacing": 0,
+          "lineHeight": 1.15,
+          "opacity": 1,
+          "editable": true
+        }
+      ]
+    }
+  ]
+}

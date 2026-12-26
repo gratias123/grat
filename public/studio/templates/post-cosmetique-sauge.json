@@ -1,0 +1,211 @@
+{
+  "format": "gratlab",
+  "version": 1,
+  "name": "Post Cosmétique — Sauge",
+  "width": 1080,
+  "height": 1350,
+  "pages": [
+    {
+      "id": "p1",
+      "name": "Page 1",
+      "background": "#F4EFE6",
+      "objects": [
+        {
+          "id": "i60",
+          "type": "image",
+          "name": "Photo flacon (remplaçable)",
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1350,
+          "src": "/studio/bg/post-cosmetique-sauge.webp",
+          "crop": {
+            "zoom": 1,
+            "fx": 0.5,
+            "fy": 0.5
+          },
+          "opacity": 1,
+          "replaceable": true,
+          "locked": false
+        },
+        {
+          "id": "r61",
+          "type": "rect",
+          "name": "Voile doux haut",
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 620,
+          "rx": 0,
+          "fill": {
+            "type": "linear",
+            "angle": 180,
+            "stops": [
+              [
+                0,
+                "rgba(244,239,230,0.82)"
+              ],
+              [
+                0.7,
+                "rgba(244,239,230,0.28)"
+              ],
+              [
+                1,
+                "rgba(244,239,230,0)"
+              ]
+            ]
+          },
+          "stroke": null,
+          "strokeWidth": 0,
+          "opacity": 1,
+          "locked": false
+        },
+        {
+          "id": "t62",
+          "type": "text",
+          "name": "Étiquette",
+          "x": 84,
+          "y": 108.42,
+          "baseline": 126,
+          "width": 912,
+          "text": "SOIN BOTANIQUE NATUREL",
+          "fontFamily": "DM Sans",
+          "fontWeight": 700,
+          "italic": false,
+          "fontSize": 20,
+          "fill": "#3F5947",
+          "align": "center",
+          "letterSpacing": 3.6,
+          "lineHeight": 1.15,
+          "opacity": 1,
+          "editable": true
+        },
+        {
+          "id": "r63",
+          "type": "rect",
+          "name": "Filet central",
+          "x": 480,
+          "y": 152,
+          "width": 120,
+          "height": 2,
+          "rx": 0,
+          "fill": "#3F5947",
+          "stroke": null,
+          "strokeWidth": 0,
+          "opacity": 1,
+          "locked": false
+        },
+        {
+          "id": "t64",
+          "type": "text",
+          "name": "Titre principal",
+          "x": 84,
+          "y": 177.23,
+          "baseline": 288,
+          "width": 912,
+          "text": "Sérum Éclat",
+          "fontFamily": "DM Serif Display",
+          "fontWeight": 400,
+          "italic": false,
+          "fontSize": 126,
+          "fill": "#1F2A22",
+          "align": "center",
+          "letterSpacing": 0,
+          "lineHeight": 1.15,
+          "opacity": 1,
+          "editable": true
+        },
+        {
+          "id": "t65",
+          "type": "text",
+          "name": "Sous-titre",
+          "x": 84,
+          "y": 334.11,
+          "baseline": 364,
+          "width": 912,
+          "text": "aux extraits d’eucalyptus & karité",
+          "fontFamily": "DM Sans",
+          "fontWeight": 500,
+          "italic": false,
+          "fontSize": 34,
+          "fill": "#3F5947",
+          "align": "center",
+          "letterSpacing": 0,
+          "lineHeight": 1.15,
+          "opacity": 1,
+          "editable": true
+        },
+        {
+          "id": "r66",
+          "type": "rect",
+          "name": "Badge formule",
+          "x": 340,
+          "y": 422,
+          "width": 400,
+          "height": 66,
+          "rx": 33,
+          "fill": "#2D4234",
+          "stroke": null,
+          "strokeWidth": 0,
+          "opacity": 1,
+          "locked": false
+        },
+        {
+          "id": "t67",
+          "type": "text",
+          "name": "Texte badge",
+          "x": 340,
+          "y": 447.18,
+          "baseline": 463,
+          "width": 400,
+          "text": "98 % D’ORIGINE NATURELLE",
+          "fontFamily": "DM Sans",
+          "fontWeight": 700,
+          "italic": false,
+          "fontSize": 18,
+          "fill": "#F4EFE6",
+          "align": "center",
+          "letterSpacing": 1.8,
+          "lineHeight": 1.15,
+          "opacity": 1,
+          "editable": true
+        },
+        {
+          "id": "r68",
+          "type": "rect",
+          "name": "Bandeau prix",
+          "x": 84,
+          "y": 1212,
+          "width": 912,
+          "height": 68,
+          "rx": 34,
+          "fill": "rgba(255,252,247,0.86)",
+          "stroke": null,
+          "strokeWidth": 0,
+          "opacity": 1,
+          "locked": false
+        },
+        {
+          "id": "t69",
+          "type": "text",
+          "name": "Infos boutique",
+          "x": 84,
+          "y": 1234.78,
+          "baseline": 1255,
+          "width": 912,
+          "text": "Disponible en boutique  ·  12 500 FCFA  ·  30 ml",
+          "fontFamily": "DM Sans",
+          "fontWeight": 700,
+          "italic": false,
+          "fontSize": 23,
+          "fill": "#1F2A22",
+          "align": "center",
+          "letterSpacing": 0.5,
+          "lineHeight": 1.15,
+          "opacity": 1,
+          "editable": true
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,263 @@
+{
+  "format": "gratlab",
+  "version": 1,
+  "name": "Post Mode africaine — Wax",
+  "width": 1080,
+  "height": 1350,
+  "pages": [
+    {
+      "id": "p1",
+      "name": "Page 1",
+      "background": "#10161C",
+      "objects": [
+        {
+          "id": "i48",
+          "type": "image",
+          "name": "Photo textile wax (remplaçable)",
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1350,
+          "src": "/studio/bg/post-mode-africaine-wax.webp",
+          "crop": {
+            "zoom": 1,
+            "fx": 0.5,
+            "fy": 0.5
+          },
+          "opacity": 1,
+          "replaceable": true,
+          "locked": false
+        },
+        {
+          "id": "r49",
+          "type": "rect",
+          "name": "Voile haut",
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 620,
+          "rx": 0,
+          "fill": {
+            "type": "linear",
+            "angle": 180,
+            "stops": [
+              [
+                0,
+                "rgba(14,19,26,0.9)"
+              ],
+              [
+                0.75,
+                "rgba(14,19,26,0.45)"
+              ],
+              [
+                1,
+                "rgba(14,19,26,0)"
+              ]
+            ]
+          },
+          "stroke": null,
+          "strokeWidth": 0,
+          "opacity": 1,
+          "locked": false
+        },
+        {
+          "id": "r50",
+          "type": "rect",
+          "name": "Voile bas",
+          "x": 0,
+          "y": 1020,
+          "width": 1080,
+          "height": 330,
+          "rx": 0,
+          "fill": {
+            "type": "linear",
+            "angle": 180,
+            "stops": [
+              [
+                0,
+                "rgba(14,19,26,0)"
+              ],
+              [
+                0.65,
+                "rgba(14,19,26,0.58)"
+              ],
+              [
+                1,
+                "rgba(14,19,26,0.82)"
+              ]
+            ]
+          },
+          "stroke": null,
+          "strokeWidth": 0,
+          "opacity": 1,
+          "locked": false
+        },
+        {
+          "id": "r51",
+          "type": "rect",
+          "name": "Cadre fin",
+          "x": 68,
+          "y": 68,
+          "width": 944,
+          "height": 1214,
+          "rx": 0,
+          "fill": "transparent",
+          "stroke": "rgba(255,244,226,0.35)",
+          "strokeWidth": 2,
+          "opacity": 1,
+          "locked": false
+        },
+        {
+          "id": "t52",
+          "type": "text",
+          "name": "Kicker",
+          "x": 104,
+          "y": 120.42,
+          "baseline": 138,
+          "width": 650,
+          "text": "NOUVELLE COLLECTION  ·  2026",
+          "fontFamily": "DM Sans",
+          "fontWeight": 700,
+          "italic": false,
+          "fontSize": 20,
+          "fill": "#E8A855",
+          "align": "left",
+          "letterSpacing": 3,
+          "lineHeight": 1.15,
+          "opacity": 1,
+          "editable": true
+        },
+        {
+          "id": "t53",
+          "type": "text",
+          "name": "Titre ligne 1",
+          "x": 100,
+          "y": 167.54,
+          "baseline": 266,
+          "width": 880,
+          "text": "ATELIER",
+          "fontFamily": "DM Serif Display",
+          "fontWeight": 400,
+          "italic": false,
+          "fontSize": 112,
+          "fill": "#FFF6E9",
+          "align": "left",
+          "letterSpacing": 0,
+          "lineHeight": 1.15,
+          "opacity": 1,
+          "editable": true
+        },
+        {
+          "id": "t54",
+          "type": "text",
+          "name": "Titre principal",
+          "x": 100,
+          "y": 283.54,
+          "baseline": 382,
+          "width": 880,
+          "text": "WAX & SOIE",
+          "fontFamily": "DM Serif Display",
+          "fontWeight": 400,
+          "italic": false,
+          "fontSize": 112,
+          "fill": "#E8A855",
+          "align": "left",
+          "letterSpacing": 0,
+          "lineHeight": 1.15,
+          "opacity": 1,
+          "editable": true
+        },
+        {
+          "id": "t55",
+          "type": "text",
+          "name": "Description",
+          "x": 104,
+          "y": 423.38,
+          "baseline": 448,
+          "width": 700,
+          "text": "Coupes contemporaines taillées à la main\ndans des cotons imprimés en série limitée.",
+          "fontFamily": "DM Sans",
+          "fontWeight": 500,
+          "italic": false,
+          "fontSize": 28,
+          "fill": "#F5ECE0",
+          "align": "left",
+          "letterSpacing": 0,
+          "lineHeight": 1.38,
+          "opacity": 1,
+          "editable": true
+        },
+        {
+          "id": "r56",
+          "type": "rect",
+          "name": "Bouton action",
+          "x": 104,
+          "y": 1140,
+          "width": 340,
+          "height": 76,
+          "rx": 38,
+          "fill": "#FFF6E9",
+          "stroke": null,
+          "strokeWidth": 0,
+          "opacity": 1,
+          "locked": false
+        },
+        {
+          "id": "t57",
+          "type": "text",
+          "name": "Bouton texte",
+          "x": 104,
+          "y": 1166.66,
+          "baseline": 1186,
+          "width": 340,
+          "text": "DÉCOUVRIR",
+          "fontFamily": "DM Sans",
+          "fontWeight": 800,
+          "italic": false,
+          "fontSize": 22,
+          "fill": "#10161C",
+          "align": "center",
+          "letterSpacing": 2.4,
+          "lineHeight": 1.15,
+          "opacity": 1,
+          "editable": true
+        },
+        {
+          "id": "r58",
+          "type": "rect",
+          "name": "Pastille compte",
+          "x": 690,
+          "y": 1146,
+          "width": 286,
+          "height": 64,
+          "rx": 32,
+          "fill": "rgba(16,22,28,0.68)",
+          "stroke": "rgba(255,246,233,0.28)",
+          "strokeWidth": 1.5,
+          "opacity": 1,
+          "locked": false
+        },
+        {
+          "id": "t59",
+          "type": "text",
+          "name": "Compte social",
+          "x": 690,
+          "y": 1168.42,
+          "baseline": 1186,
+          "width": 286,
+          "text": "@ATELIER.WAX",
+          "fontFamily": "DM Sans",
+          "fontWeight": 700,
+          "italic": false,
+          "fontSize": 20,
+          "fill": "#FFF6E9",
+          "align": "center",
+          "letterSpacing": 2,
+          "lineHeight": 1.15,
+          "opacity": 1,
+          "editable": true
+        }
+      ]
+    }
+  ]
+}

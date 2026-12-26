@@ -1,0 +1,283 @@
+{
+  "format": "gratlab",
+  "version": 1,
+  "name": "Story Café de spécialité",
+  "width": 1080,
+  "height": 1920,
+  "pages": [
+    {
+      "id": "p1",
+      "name": "Page 1",
+      "background": "#1B130E",
+      "objects": [
+        {
+          "id": "i176",
+          "type": "image",
+          "name": "Photo café (remplaçable)",
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "src": "/studio/bg/story-cafe-specialite.webp",
+          "crop": {
+            "zoom": 1,
+            "fx": 0.5,
+            "fy": 0.5
+          },
+          "opacity": 1,
+          "replaceable": true,
+          "locked": false
+        },
+        {
+          "id": "r177",
+          "type": "rect",
+          "name": "Voile haut",
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 760,
+          "rx": 0,
+          "fill": {
+            "type": "linear",
+            "angle": 180,
+            "stops": [
+              [
+                0,
+                "rgba(18,12,8,0.88)"
+              ],
+              [
+                0.65,
+                "rgba(18,12,8,0.42)"
+              ],
+              [
+                1,
+                "rgba(18,12,8,0)"
+              ]
+            ]
+          },
+          "stroke": null,
+          "strokeWidth": 0,
+          "opacity": 1,
+          "locked": false
+        },
+        {
+          "id": "r178",
+          "type": "rect",
+          "name": "Voile bas",
+          "x": 0,
+          "y": 1280,
+          "width": 1080,
+          "height": 640,
+          "rx": 0,
+          "fill": {
+            "type": "linear",
+            "angle": 180,
+            "stops": [
+              [
+                0,
+                "rgba(18,12,8,0)"
+              ],
+              [
+                0.5,
+                "rgba(18,12,8,0.68)"
+              ],
+              [
+                1,
+                "rgba(18,12,8,0.92)"
+              ]
+            ]
+          },
+          "stroke": null,
+          "strokeWidth": 0,
+          "opacity": 1,
+          "locked": false
+        },
+        {
+          "id": "r179",
+          "type": "rect",
+          "name": "Badge horaire",
+          "x": 84,
+          "y": 128,
+          "width": 286,
+          "height": 52,
+          "rx": 26,
+          "fill": "#D49B63",
+          "stroke": null,
+          "strokeWidth": 0,
+          "opacity": 1,
+          "locked": false
+        },
+        {
+          "id": "t180",
+          "type": "text",
+          "name": "Badge texte",
+          "x": 84,
+          "y": 146.93,
+          "baseline": 161,
+          "width": 286,
+          "text": "TORRÉFACTION DU JOUR",
+          "fontFamily": "DM Sans",
+          "fontWeight": 800,
+          "italic": false,
+          "fontSize": 16,
+          "fill": "#1B130E",
+          "align": "center",
+          "letterSpacing": 1.6,
+          "lineHeight": 1.15,
+          "opacity": 1,
+          "editable": true
+        },
+        {
+          "id": "t181",
+          "type": "text",
+          "name": "Titre ligne 1",
+          "x": 84,
+          "y": 203.95,
+          "baseline": 320,
+          "width": 912,
+          "text": "L’HEURE DU",
+          "fontFamily": "Bebas Neue",
+          "fontWeight": 400,
+          "italic": false,
+          "fontSize": 132,
+          "fill": "#F7EFE4",
+          "align": "left",
+          "letterSpacing": 3,
+          "lineHeight": 1.15,
+          "opacity": 1,
+          "editable": true
+        },
+        {
+          "id": "t182",
+          "type": "text",
+          "name": "Titre principal",
+          "x": 84,
+          "y": 327.82,
+          "baseline": 472,
+          "width": 912,
+          "text": "BON CAFÉ",
+          "fontFamily": "Bebas Neue",
+          "fontWeight": 400,
+          "italic": false,
+          "fontSize": 164,
+          "fill": "#D49B63",
+          "align": "left",
+          "letterSpacing": 3,
+          "lineHeight": 1.15,
+          "opacity": 1,
+          "editable": true
+        },
+        {
+          "id": "t183",
+          "type": "text",
+          "name": "Sous-titre",
+          "x": 88,
+          "y": 517.63,
+          "baseline": 544,
+          "width": 880,
+          "text": "Origine Éthiopie · Notes de cacao & agrumes",
+          "fontFamily": "DM Sans",
+          "fontWeight": 500,
+          "italic": false,
+          "fontSize": 30,
+          "fill": "#EDE2D5",
+          "align": "left",
+          "letterSpacing": 0,
+          "lineHeight": 1.15,
+          "opacity": 1,
+          "editable": true
+        },
+        {
+          "id": "r184",
+          "type": "rect",
+          "name": "Filet bas",
+          "x": 84,
+          "y": 1492,
+          "width": 912,
+          "height": 2,
+          "rx": 0,
+          "fill": "rgba(212,155,99,0.42)",
+          "stroke": null,
+          "strokeWidth": 0,
+          "opacity": 1,
+          "locked": false
+        },
+        {
+          "id": "t185",
+          "type": "text",
+          "name": "Boissons",
+          "x": 84,
+          "y": 1521.8,
+          "baseline": 1564,
+          "width": 912,
+          "text": "Cappuccino · Latte · Filtre V60",
+          "fontFamily": "DM Serif Display",
+          "fontWeight": 400,
+          "italic": false,
+          "fontSize": 48,
+          "fill": "#F7EFE4",
+          "align": "center",
+          "letterSpacing": 0,
+          "lineHeight": 1.15,
+          "opacity": 1,
+          "editable": true
+        },
+        {
+          "id": "t186",
+          "type": "text",
+          "name": "Horaires",
+          "x": 84,
+          "y": 1612.66,
+          "baseline": 1632,
+          "width": 912,
+          "text": "OUVERT DÈS 07H30  ·  RUE DU CENTRE",
+          "fontFamily": "DM Sans",
+          "fontWeight": 700,
+          "italic": false,
+          "fontSize": 22,
+          "fill": "#D49B63",
+          "align": "center",
+          "letterSpacing": 2.2,
+          "lineHeight": 1.15,
+          "opacity": 1,
+          "editable": true
+        },
+        {
+          "id": "r187",
+          "type": "rect",
+          "name": "Bouton action",
+          "x": 290,
+          "y": 1690,
+          "width": 500,
+          "height": 92,
+          "rx": 46,
+          "fill": "#F7EFE4",
+          "stroke": null,
+          "strokeWidth": 0,
+          "opacity": 1,
+          "locked": false
+        },
+        {
+          "id": "t188",
+          "type": "text",
+          "name": "Texte bouton",
+          "x": 290,
+          "y": 1724.9,
+          "baseline": 1746,
+          "width": 500,
+          "text": "PASSER COMMANDE",
+          "fontFamily": "DM Sans",
+          "fontWeight": 800,
+          "italic": false,
+          "fontSize": 24,
+          "fill": "#1B130E",
+          "align": "center",
+          "letterSpacing": 1.8,
+          "lineHeight": 1.15,
+          "opacity": 1,
+          "editable": true
+        }
+      ]
+    }
+  ]
+}

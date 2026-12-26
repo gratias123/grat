@@ -1,0 +1,109 @@
+{
+  "format": "gratlab",
+  "version": 1,
+  "name": "Motif géométrique — Wax & Or",
+  "width": 1400,
+  "height": 1400,
+  "pages": [
+    {
+      "id": "p1",
+      "name": "Page 1",
+      "background": "#1B2234",
+      "objects": [
+        {
+          "id": "i207",
+          "type": "image",
+          "name": "Motif textile (remplaçable)",
+          "x": 0,
+          "y": 0,
+          "width": 1400,
+          "height": 1400,
+          "src": "/studio/bg/motif-wax-terracotta.webp",
+          "crop": {
+            "zoom": 1,
+            "fx": 0.5,
+            "fy": 0.5
+          },
+          "opacity": 1,
+          "replaceable": true,
+          "locked": false
+        },
+        {
+          "id": "r208",
+          "type": "rect",
+          "name": "Cartouche central",
+          "x": 330,
+          "y": 560,
+          "width": 740,
+          "height": 280,
+          "rx": 18,
+          "fill": "rgba(18,22,36,0.92)",
+          "stroke": "rgba(232,184,104,0.65)",
+          "strokeWidth": 2,
+          "opacity": 1,
+          "locked": false
+        },
+        {
+          "id": "t209",
+          "type": "text",
+          "name": "Étiquette",
+          "x": 370,
+          "y": 622.18,
+          "baseline": 638,
+          "width": 660,
+          "text": "ARCHIVE TEXTILE  ·  MOTIF SANS RACCORD",
+          "fontFamily": "DM Sans",
+          "fontWeight": 700,
+          "italic": false,
+          "fontSize": 18,
+          "fill": "#E8B868",
+          "align": "center",
+          "letterSpacing": 2.6,
+          "lineHeight": 1.15,
+          "opacity": 1,
+          "editable": true
+        },
+        {
+          "id": "t210",
+          "type": "text",
+          "name": "Titre",
+          "x": 370,
+          "y": 666.7,
+          "baseline": 730,
+          "width": 660,
+          "text": "Wax & Terracotta",
+          "fontFamily": "DM Serif Display",
+          "fontWeight": 400,
+          "italic": false,
+          "fontSize": 72,
+          "fill": "#FAF3E8",
+          "align": "center",
+          "letterSpacing": 0,
+          "lineHeight": 1.15,
+          "opacity": 1,
+          "editable": true
+        },
+        {
+          "id": "t211",
+          "type": "text",
+          "name": "Sous-titre",
+          "x": 370,
+          "y": 764.9,
+          "baseline": 786,
+          "width": 660,
+          "text": "Indigo, ocre doré et terre cuite",
+          "fontFamily": "DM Sans",
+          "fontWeight": 500,
+          "italic": false,
+          "fontSize": 24,
+          "fill": "rgba(250,243,232,0.78)",
+          "align": "center",
+          "letterSpacing": 0,
+          "lineHeight": 1.15,
+          "opacity": 1,
+          "editable": true
+        }
+      ]
+    }
+  ]
+}

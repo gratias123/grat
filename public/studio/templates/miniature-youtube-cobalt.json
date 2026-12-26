@@ -1,0 +1,176 @@
+{
+  "format": "gratlab",
+  "version": 1,
+  "name": "Miniature YouTube — Cobalt",
+  "width": 1280,
+  "height": 720,
+  "pages": [
+    {
+      "id": "p1",
+      "name": "Page 1",
+      "background": "#070D24",
+      "objects": [
+        {
+          "id": "i94",
+          "type": "image",
+          "name": "Fond néon 3D (remplaçable)",
+          "x": 0,
+          "y": 0,
+          "width": 1280,
+          "height": 720,
+          "src": "/studio/bg/miniature-youtube-cobalt.webp",
+          "crop": {
+            "zoom": 1,
+            "fx": 0.5,
+            "fy": 0.5
+          },
+          "opacity": 1,
+          "replaceable": true,
+          "locked": false
+        },
+        {
+          "id": "r95",
+          "type": "rect",
+          "name": "Voile lisible",
+          "x": 0,
+          "y": 0,
+          "width": 820,
+          "height": 720,
+          "rx": 0,
+          "fill": {
+            "type": "linear",
+            "angle": 90,
+            "stops": [
+              [
+                0,
+                "rgba(7,13,36,0.85)"
+              ],
+              [
+                0.7,
+                "rgba(7,13,36,0.35)"
+              ],
+              [
+                1,
+                "rgba(7,13,36,0)"
+              ]
+            ]
+          },
+          "stroke": null,
+          "strokeWidth": 0,
+          "opacity": 1,
+          "locked": false
+        },
+        {
+          "id": "r96",
+          "type": "rect",
+          "name": "Badge épisode",
+          "x": 68,
+          "y": 96,
+          "width": 260,
+          "height": 56,
+          "rx": 12,
+          "fill": "#FF2E93",
+          "stroke": null,
+          "strokeWidth": 0,
+          "opacity": 1,
+          "locked": false
+        },
+        {
+          "id": "t97",
+          "type": "text",
+          "name": "Étiquette",
+          "x": 68,
+          "y": 112.9,
+          "baseline": 134,
+          "width": 260,
+          "text": "NOUVEAU TUTO",
+          "fontFamily": "DM Sans",
+          "fontWeight": 800,
+          "italic": false,
+          "fontSize": 24,
+          "fill": "#FFFFFF",
+          "align": "center",
+          "letterSpacing": 1.6,
+          "lineHeight": 1.15,
+          "opacity": 1,
+          "editable": true
+        },
+        {
+          "id": "t98",
+          "type": "text",
+          "name": "Titre ligne 1",
+          "x": 64,
+          "y": 198.68,
+          "baseline": 320,
+          "width": 860,
+          "text": "MAÎTRISER LE",
+          "fontFamily": "Bebas Neue",
+          "fontWeight": 400,
+          "italic": false,
+          "fontSize": 138,
+          "fill": "#FFFFFF",
+          "align": "left",
+          "letterSpacing": 2,
+          "lineHeight": 1.15,
+          "opacity": 1,
+          "editable": true
+        },
+        {
+          "id": "t99",
+          "type": "text",
+          "name": "Titre principal",
+          "x": 64,
+          "y": 325.58,
+          "baseline": 468,
+          "width": 860,
+          "text": "DESIGN PRO",
+          "fontFamily": "Bebas Neue",
+          "fontWeight": 400,
+          "italic": false,
+          "fontSize": 162,
+          "fill": "#46C2FF",
+          "align": "left",
+          "letterSpacing": 2,
+          "lineHeight": 1.15,
+          "opacity": 1,
+          "editable": true
+        },
+        {
+          "id": "r100",
+          "type": "rect",
+          "name": "Pastille durée",
+          "x": 68,
+          "y": 520,
+          "width": 480,
+          "height": 92,
+          "rx": 18,
+          "fill": "#FFFFFF",
+          "stroke": null,
+          "strokeWidth": 0,
+          "opacity": 1,
+          "locked": false
+        },
+        {
+          "id": "t101",
+          "type": "text",
+          "name": "Sous-titre",
+          "x": 68,
+          "y": 550.87,
+          "baseline": 579,
+          "width": 480,
+          "text": "EN 15 MINUTES CHRONO",
+          "fontFamily": "DM Sans",
+          "fontWeight": 800,
+          "italic": false,
+          "fontSize": 32,
+          "fill": "#070D24",
+          "align": "center",
+          "letterSpacing": 0.6,
+          "lineHeight": 1.15,
+          "opacity": 1,
+          "editable": true
+        }
+      ]
+    }
+  ]
+}
