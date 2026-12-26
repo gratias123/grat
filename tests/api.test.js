@@ -242,7 +242,10 @@ test("healthcheck, manifest PWA et en-têtes /admin", async () => {
   assert.match(adminPage.headers.get("x-robots-tag"), /noindex/);
   assert.match(adminPage.headers.get("cache-control"), /no-store/);
   assert.ok(adminPage.headers.get("content-security-policy"));
-  assert.strictEqual(adminPage.headers.get("x-frame-options"), "SAMEORIGIN");
+  assert.match(adminPage.headers.get("content-security-policy"), /frame-ancestors/);
+  if (process.env.VERCEL === "1" || process.env.NODE_ENV === "production") {
+    assert.strictEqual(adminPage.headers.get("x-frame-options"), "SAMEORIGIN");
+  }
 });
 
 test("pagination SSR /explorer?page=2 charge bien la page 2", async () => {

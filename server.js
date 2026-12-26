@@ -32,6 +32,10 @@ const supaOrigin = (() => {
     return null;
   }
 })();
+const isProd = process.env.VERCEL === "1" || process.env.NODE_ENV === "production";
+const previewFrameAncestors = isProd
+  ? ["'self'"]
+  : ["'self'", "https://aistudio.google.com", "https://*.google.com", "https://*.googleusercontent.com"];
 app.use(helmet({
   contentSecurityPolicy: {
     useDefaults: true,
@@ -39,9 +43,13 @@ app.use(helmet({
       "img-src": ["'self'", "data:", "blob:", ...supaOrigin ? [supaOrigin] : []],
       "connect-src": ["'self'", ...supaOrigin ? [supaOrigin] : []],
       "script-src": ["'self'"],
-      "style-src": ["'self'", "'unsafe-inline'"]
+      "style-src": ["'self'", "'unsafe-inline'"],
+      "frame-ancestors": previewFrameAncestors,
+      ...(isProd ? {} : { "upgrade-insecure-requests": null })
     }
   },
+  frameguard: isProd ? { action: "sameorigin" } : false,
+  crossOriginOpenerPolicy: isProd ? { policy: "same-origin" } : false,
   crossOriginResourcePolicy: { policy: "cross-origin" }
 }));
 app.use(compression());
@@ -64,8 +72,21 @@ function layerInfo(desc) {
     editable: names.filter((x) => /\((modifiable|à personnaliser)\)$/.test(x)).map((x) => x.replace(/ \((modifiable|à personnaliser)\)$/, ""))
   };
 }
+let SHOWCASE = new Set();
+try {
+  SHOWCASE = new Set(
+    fs.readdirSync(path.join(__dirname, "public", "showcase"))
+      .filter((f) => f.endsWith(".webp") && !f.endsWith("-t.webp"))
+      .map((f) => f.slice(0, -5))
+  );
+} catch (_) {}
+function showcaseKey(thumbPath) {
+  const m = /^\/demo\/thumbs\/([a-z0-9-]+)\.webp$/.exec(String(thumbPath || ""));
+  return m && SHOWCASE.has(m[1]) ? m[1] : null;
+}
 function publicAsset(r) {
   const isPsd = r.format === "psd";
+  const sk = showcaseKey(r.thumb_path);
   return {
     id: r.id,
     slug: `${r.id}-${slugify(r.title)}`,
@@ -84,9 +105,9 @@ function publicAsset(r) {
     transparent: (r.tags || []).includes("fond transparent"),
     layers: layerInfo(r.description),
     studio: studio.has(r.file_path),
-    thumb: publicUrl(r.thumb_path),
-    scene: sceneUrl(r.thumb_path),
-    preview: !isPsd && r.file_path ? publicUrl(r.file_path) : publicUrl(r.thumb_path.replace("/demo/thumbs/", "/demo/previews/"))
+    thumb: sk ? `/showcase/${sk}-t.webp` : publicUrl(r.thumb_path),
+    scene: sk ? `/showcase/${sk}.webp` : sceneUrl(r.thumb_path),
+    preview: sk ? `/showcase/${sk}.webp` : (!isPsd && r.file_path ? publicUrl(r.file_path) : publicUrl(r.thumb_path.replace("/demo/thumbs/", "/demo/previews/")))
   };
 }
 let SCENES = new Set();
@@ -160,7 +181,17 @@ async function getMeta() {
     (rowsByCat[r.category] = rowsByCat[r.category] || []).push(r);
     downloads += r.downloads;
   }
-  for (const k of Object.keys(rowsByCat)) { const p = pickCovers(rowsByCat[k], 2); const sel = p.length && p[0].width / p[0].height > 1.3 ? p.slice(0, 1) : p; covers[k] = sel.map((r) => ({ thumb: publicUrl(r.thumb_path), color: /^icone/i.test(String(r.file_path).split("/").pop()) ? "#ecece8" : r.color || "#e8e8e8" })); }
+  for (const k of Object.keys(rowsByCat)) {
+    const p = pickCovers(rowsByCat[k], 2);
+    const sel = p.length && p[0].width / p[0].height > 1.3 ? p.slice(0, 1) : p;
+    covers[k] = sel.map((r) => {
+      const sk = showcaseKey(r.thumb_path);
+      return {
+        thumb: sk ? `/showcase/${sk}-t.webp` : publicUrl(r.thumb_path),
+        color: /^icone/i.test(String(r.file_path).split("/").pop()) ? "#ecece8" : r.color || "#e8e8e8"
+      };
+    });
+  }
   return {
     categories: CATEGORIES.map((name) => ({ name, slug: slugify(name), count: byCat[name] || 0, covers: covers[name] || [] })),
     formats: Object.entries(byFmt).map(([name, count]) => ({ name, count })),
