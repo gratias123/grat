@@ -151,17 +151,40 @@ main { min-height: 60vh; }
 .hero-quick a { text-decoration: none; font-weight: 500; border-bottom: 1px solid transparent; padding-bottom: 1px; transition: color .14s, border-color .14s; }
 .hero-quick a:hover { color: var(--accent-ink); border-bottom-color: var(--accent); }
 
-/* Hero real visual stage */
-.hero-stage { position: relative; height: clamp(320px, 38vw, 460px); display: flex; align-items: center; justify-content: center; }
-.hero-card { position: absolute; display: block; border-radius: 16px; overflow: hidden; background: var(--obsidian); border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent); box-shadow: 0 28px 60px -22px rgba(11,13,17,.4); transition: transform .3s var(--ease), box-shadow .3s var(--ease); text-decoration: none; }
-.hero-card img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.hc-cap { position: absolute; left: 10px; bottom: 10px; padding: 5px 10px; border-radius: 7px; background: rgba(11,13,17,.8); color: #fff; font-size: .74rem; font-weight: 600; backdrop-filter: blur(8px); }
-.hc-back { width: 64%; aspect-ratio: 16/10; right: 0; top: 8%; transform: rotate(3deg); z-index: 1; }
-.hc-side { width: 42%; aspect-ratio: 3/4; left: 0; bottom: 6%; transform: rotate(-5deg); z-index: 2; }
-.hc-front { width: 52%; aspect-ratio: 1/1; left: 26%; top: 18%; transform: rotate(-1deg); z-index: 3; border: 2px solid rgba(255,255,255,.16); }
-.hero-stage:hover .hc-back { transform: rotate(5deg) translate(8px, -6px); }
-.hero-stage:hover .hc-side { transform: rotate(-7deg) translate(-8px, 4px); }
-.hero-stage:hover .hc-front { transform: translateY(-8px) scale(1.02); }
+/* Hero real visual stage — animated showcase decks */
+.hero-showcase { display: flex; flex-direction: column; gap: 14px; }
+.hero-stage { position: relative; height: clamp(330px, 39vw, 468px); display: flex; align-items: center; justify-content: center; }
+.hero-deck { position: absolute; inset: 0; pointer-events: none; visibility: hidden; transition: visibility 0s linear .75s; }
+.hero-deck.is-active { pointer-events: auto; visibility: visible; transition: visibility 0s linear 0s; }
+.hero-card { position: absolute; display: block; border-radius: 16px; overflow: hidden; background: var(--obsidian); border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent); box-shadow: 0 28px 60px -22px rgba(11,13,17,.45); text-decoration: none; opacity: 0; will-change: transform, opacity; transition: opacity .62s var(--ease), transform .78s var(--ease), box-shadow .3s var(--ease); }
+.hero-card img { width: 100%; height: 100%; object-fit: cover; object-position: center top; display: block; }
+.hc-cap { position: absolute; left: 10px; right: 10px; bottom: 10px; width: fit-content; max-width: calc(100% - 20px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 5px 10px; border-radius: 8px; background: rgba(11,13,17,.82); color: #fff; font-size: .74rem; font-weight: 600; backdrop-filter: blur(8px); }
+.hc-back { width: 64%; aspect-ratio: 16/10; right: 0; top: 6%; z-index: 1; transform: rotate(7deg) translate(28px, 18px) scale(.92); transition-delay: 0ms; }
+.hc-side { width: 41%; aspect-ratio: 4/5; left: 0; bottom: 5%; z-index: 2; transform: rotate(-10deg) translate(-28px, 24px) scale(.92); transition-delay: 70ms; }
+.hc-front { width: 48%; aspect-ratio: 4/5; left: 26%; top: 13%; z-index: 3; border: 2px solid rgba(255,255,255,.22); transform: rotate(2deg) translateY(28px) scale(.94); transition-delay: 140ms; }
+.hero-deck.is-active .hero-card { opacity: 1; }
+.hero-deck.is-active .hc-back { transform: rotate(3deg) translate(0, 0) scale(1); }
+.hero-deck.is-active .hc-side { transform: rotate(-5deg) translate(0, 0) scale(1); }
+.hero-deck.is-active .hc-front { transform: rotate(-1deg) translate(0, 0) scale(1); }
+.hero-stage:hover .hero-deck.is-active .hc-back { transform: rotate(5deg) translate(10px, -6px) scale(1.01); transition-delay: 0ms; }
+.hero-stage:hover .hero-deck.is-active .hc-side { transform: rotate(-7deg) translate(-10px, 4px) scale(1.01); transition-delay: 0ms; }
+.hero-stage:hover .hero-deck.is-active .hc-front { transform: rotate(0deg) translateY(-10px) scale(1.03); transition-delay: 0ms; }
+.hero-deck.is-active .hero-card:hover { z-index: 5; box-shadow: 0 34px 72px -18px rgba(11,13,17,.6); }
+.hero-controls { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.hero-dots { display: flex; align-items: center; gap: 6px; }
+.hc-dot { width: 26px; height: 18px; border: 0; background: none; padding: 6px 0; cursor: pointer; display: flex; align-items: center; }
+.hc-bar { display: block; width: 100%; height: 4px; border-radius: 99px; background: color-mix(in srgb, var(--ink) 18%, transparent); position: relative; overflow: hidden; transition: background .2s; }
+.hc-dot.is-active { width: 42px; }
+.hc-dot.is-active .hc-bar::after { content: ""; position: absolute; inset: 0; border-radius: 99px; background: var(--accent); transform-origin: left center; animation: heroFill 4.8s linear forwards; }
+.hero-showcase.is-paused .hc-dot.is-active .hc-bar::after { animation-play-state: paused; }
+@keyframes heroFill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.hc-label { font-size: .78rem; font-weight: 600; color: var(--ink-2); min-width: 150px; text-align: center; transition: opacity .25s ease; }
+.hc-arrow { width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--line-2); background: var(--bg); color: var(--ink); font-size: 1.05rem; line-height: 1; display: grid; place-items: center; cursor: pointer; transition: border-color .15s, background .15s, color .15s; }
+.hc-arrow:hover { border-color: var(--accent); color: var(--accent-ink); }
+@media (prefers-reduced-motion: reduce) {
+  .hero-card, .hero-deck { transition: none; }
+  .hc-dot.is-active .hc-bar::after { animation: none; transform: scaleX(1); }
+}
 
 /* Homepage Masonry Wall */
 .wall-wrap { max-width: var(--max); margin-inline: auto; padding: clamp(32px, 5vw, 56px) var(--gut) 0; }

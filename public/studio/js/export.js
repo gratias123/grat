@@ -197,9 +197,10 @@
       const suffix = idx.length > 1 ? `-page-${i + 1}` : "";
       if (opt.format === "svg") files.push({ name: `${base}${suffix}.svg`, blob: await GL.exportSvg(doc, i, { transparent: opt.transparent }) });
       else {
-        const jpg = opt.format === "jpg";
-        const cv = await GL.renderPage(doc, i, { scale: opt.scale, transparent: !jpg && opt.transparent, bleedPx });
-        files.push({ name: `${base}${suffix}.${jpg ? "jpg" : "png"}`, blob: await blobOf(cv, jpg ? "image/jpeg" : "image/png", opt.quality) });
+        const fmt = opt.format === "jpg" ? "jpg" : opt.format === "webp" ? "webp" : "png";
+        const mime = fmt === "jpg" ? "image/jpeg" : fmt === "webp" ? "image/webp" : "image/png";
+        const cv = await GL.renderPage(doc, i, { scale: opt.scale, transparent: fmt !== "jpg" && opt.transparent, bleedPx });
+        files.push({ name: `${base}${suffix}.${fmt}`, blob: await blobOf(cv, mime, opt.quality) });
       }
     }
     if (files.length === 1) return { blob: files[0].blob, name: files[0].name };

@@ -147,7 +147,7 @@
     const v = c.viewportTransform;
     const p = ed.doc.pages[ed.page];
     ctx.save();
-    ctx.setTransform(v[0], 0, 0, v[3], v[4], v[5]);
+    ctx.transform(v[0], v[1], v[2], v[3], v[4], v[5]);
     ctx.shadowColor = "rgba(0,0,0,.18)";
     ctx.shadowBlur = 24 / ed.zoom;
     ctx.shadowOffsetY = 6 / ed.zoom;
@@ -170,7 +170,7 @@
     if (!ed.doc) return;
     const v = c.viewportTransform;
     ctx.save();
-    ctx.setTransform(v[0], 0, 0, v[3], v[4], v[5]);
+    ctx.transform(v[0], v[1], v[2], v[3], v[4], v[5]);
     ctx.lineWidth = 1 / ed.zoom;
     if (ed.margins) {
       const m = Math.round(Math.min(ed.doc.width, ed.doc.height) * 0.05);
@@ -343,7 +343,7 @@
     const clones = [];
     ed.canvas.discardActiveObject();
     for (const o of s) {
-      const c2 = await o.clone(["glId", "glName", "glLocked", "glHidden", "glSrc", "glCrop", "glFrame", "glFilters", "glReplace", "glPath", "glGradient", "glEditable"]);
+      const c2 = await o.clone(["glId", "glName", "glGroup", "glLocked", "glHidden", "glSrc", "glCrop", "glFrame", "glFilters", "glReplace", "glPath", "glPathMin", "glGradient", "glEditable", "glClipShape", "glRx", "glStrokeDash"]);
       c2.set({ left: o.left + 24, top: o.top + 24, glId: GL.uid() });
       ed.canvas.add(c2);
       clones.push(c2);

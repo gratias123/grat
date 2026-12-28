@@ -119,6 +119,55 @@ const safeExternalUrl = (u) => {
   }
 };
 
+const PSD_GROUP_LABELS = {
+  "00_GUIDES": "00 — Guides et repères",
+  "01_BACKGROUND": "01 — Arrière-plan",
+  "02_TEXTURES": "02 — Textures et voiles",
+  "03_IMAGES_PRINCIPALES": "03 — Photos principales",
+  "04_IMAGES_SECONDAIRES": "04 — Photos secondaires",
+  "05_TITRES": "05 — Titres modifiables",
+  "06_TEXTES": "06 — Textes & informations",
+  "07_FORMES": "07 — Formes et encadrés",
+  "08_ELEMENTS_DECORATIFS": "08 — Éléments décoratifs",
+  "09_LOGOS": "09 — Emplacements logo",
+  "10_COORDONNEES": "10 — Contacts & coordonnées"
+};
+const LAYER_CACHE = new Map();
+function realLayerInfo(sk, description) {
+  if (!sk) return layerInfo(description);
+  if (LAYER_CACHE.has(sk)) return LAYER_CACHE.get(sk);
+  const fp = path.join(__dirname, "public", "studio", "templates", `${sk}.json`);
+  try {
+    if (!fs.existsSync(fp)) {
+      const fb = layerInfo(description);
+      LAYER_CACHE.set(sk, fb);
+      return fb;
+    }
+    const doc = JSON.parse(fs.readFileSync(fp, "utf8"));
+    const objs = (doc.pages && doc.pages[0] && doc.pages[0].objects) || [];
+    const groups = new Set();
+    const editable = [];
+    const names = [];
+    for (const o of objs) {
+      if (o.group) groups.add(PSD_GROUP_LABELS[o.group] || o.group);
+      if (o.name) names.push(o.name);
+      if (o.type === "text" && o.text) editable.push(`${o.name || "Texte"} : « ${String(o.text).replace(/\n/g, " ").slice(0, 42)} »`);
+      else if (o.type === "image") editable.push(`${o.name || "Image"} (remplaçable)`);
+    }
+    const out = {
+      count: objs.length,
+      names: [...groups, ...names].slice(0, 32),
+      groups: [...groups],
+      editable: editable.slice(0, 24),
+      real: true
+    };
+    LAYER_CACHE.set(sk, out);
+    return out;
+  } catch {
+    return layerInfo(description);
+  }
+}
+
 function publicAsset(r) {
   const isImported = Boolean(r.imported);
   const isPsd = r.format === "psd";
@@ -145,11 +194,16 @@ function publicAsset(r) {
     likes: r.likes || 0,
     createdAt: r.created_at,
     transparent: (r.tags || []).includes("fond transparent"),
-    layers: isImported ? null : layerInfo(r.description),
+    layers: isImported ? null : realLayerInfo(sk, r.description),
     studio: isStudio,
     editable: isImported ? false : isStudio,
     imported: isImported,
     origin: isImported ? "imported" : "gratlab",
+    proSeries: Boolean(r.proSeries),
+    styleTag: r.styleTag || null,
+    sector: r.sector || null,
+    eventType: r.eventType || null,
+    designType: r.designType || null,
     creator: isImported ? (r.creator || "Inconnue") : "GratLab Assets",
     source: isImported ? (r.source || "official") : "gratlab",
     sourceLabel: isImported ? (r.sourceLabel || r.source || "Source officielle") : "GratLab Studio",
@@ -274,7 +328,7 @@ function matchOrientationAsset(a, orientation) {
   return true;
 }
 
-async function searchAssets({ q = "", category = null, format = null, orientation = "", type = "", sort = "recent", ids = null, page = 1, lim = PAGE_SIZE }) {
+async function searchAssets({ q = "", category = null, format = null, orientation = "", type = "", sector = "", style = "", event = "", sort = "recent", ids = null, page = 1, lim = PAGE_SIZE }) {
   const validOri = ORIENTATIONS.has(orientation) ? orientation : "";
   const validType = ASSET_TYPES.has(type) ? type : "";
   const { data, error } = await sb().rpc("ga_search_assets", {
@@ -283,6 +337,9 @@ async function searchAssets({ q = "", category = null, format = null, orientatio
     fmt: FORMATS.has(String(format)) ? String(format) : null,
     orientation: validOri || null,
     type: validType || null,
+    sector: sector ? String(sector).slice(0, 60) : null,
+    style: style ? String(style).slice(0, 60) : null,
+    event: event ? String(event).slice(0, 60) : null,
     sort_by: SORTS.includes(sort) ? sort : "recent",
     ids,
     lim,
@@ -348,6 +405,9 @@ app.get("/api/assets", ah(async (req, res) => {
     format: req.query.format,
     orientation: String(req.query.orientation || ""),
     type: String(req.query.type || ""),
+    sector: String(req.query.sector || ""),
+    style: String(req.query.style || ""),
+    event: String(req.query.event || ""),
     sort: req.query.sort,
     ids,
     page
@@ -844,10 +904,10 @@ app.get("/", ah(async (req, res) => {
   if (req.query.q || req.query.format || req.query.sort) return res.redirect(301, "/explorer?" + new URLSearchParams(req.query));
   const [meta, list, ...collections] = await Promise.all([
     getMeta(),
-    searchAssets({ lim: 24 }),
+    searchAssets({ lim: 48 }),
     ...COLLECTIONS.map((c) => collectionSummary(c, 1))
   ]);
-  html(res, 200, renderPage(TEMPLATE, { kind: "home", base: siteUrl(req), meta, list, collections: collections.filter((c) => c.count > 0).slice(0, 6) }));
+  html(res, 200, renderPage(TEMPLATE, { kind: "home", base: siteUrl(req), meta, list, collections: collections.filter((c) => c.count > 0).slice(0, 12) }));
 }));
 
 app.get("/explorer", ah(async (req, res) => {

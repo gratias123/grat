@@ -1,0 +1,350 @@
+{
+  "format": "gratlab",
+  "version": 1,
+  "name": "Anniversaire Éditorial — Noir, Blanc & Ruban Rouge",
+  "width": 1080,
+  "height": 1350,
+  "dpi": 150,
+  "pages": [
+    {
+      "id": "p1",
+      "name": "Page 1",
+      "background": "#050507",
+      "objects": [
+        {
+          "id": "p1b",
+          "type": "path",
+          "name": "Ruban soie fond",
+          "group": "08_ELEMENTS_DECORATIFS",
+          "x": 0,
+          "y": 0,
+          "width": 100,
+          "height": 100,
+          "scaleX": 1,
+          "scaleY": 1,
+          "d": "M-80,1010 C220,860 480,1180 1160,820 L1160,960 C540,1290 220,980 -80,1150 Z",
+          "fill": {
+            "type": "linear",
+            "angle": 90,
+            "stops": [
+              [
+                0,
+                "#7F1D1D"
+              ],
+              [
+                0.45,
+                "#DC2626"
+              ],
+              [
+                1,
+                "#991B1B"
+              ]
+            ]
+          },
+          "stroke": null,
+          "strokeWidth": 0,
+          "opacity": 0.9,
+          "angle": 0,
+          "locked": false
+        },
+        {
+          "id": "i1c",
+          "type": "image",
+          "name": "Portrait N&B (remplaçable)",
+          "group": "03_IMAGES_PRINCIPALES",
+          "x": 56,
+          "y": 120,
+          "width": 968,
+          "height": 1180,
+          "src": "/studio/img/pro-bday-noir-red.webp",
+          "rx": 0,
+          "crop": {
+            "zoom": 1,
+            "fx": 0.5,
+            "fy": 0.5
+          },
+          "opacity": 1,
+          "angle": 0,
+          "replaceable": true,
+          "locked": false
+        },
+        {
+          "id": "r1d",
+          "type": "rect",
+          "name": "Voile haut titre",
+          "group": "02_TEXTURES",
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 420,
+          "rx": 0,
+          "fill": {
+            "type": "linear",
+            "angle": 180,
+            "stops": [
+              [
+                0,
+                "rgba(5,5,7,0.96)"
+              ],
+              [
+                0.65,
+                "rgba(5,5,7,0.52)"
+              ],
+              [
+                1,
+                "rgba(5,5,7,0)"
+              ]
+            ]
+          },
+          "stroke": null,
+          "strokeWidth": 0,
+          "opacity": 1,
+          "angle": 0,
+          "locked": false
+        },
+        {
+          "id": "p1e",
+          "type": "path",
+          "name": "Ruban soie premier plan",
+          "group": "08_ELEMENTS_DECORATIFS",
+          "x": 0,
+          "y": 0,
+          "width": 100,
+          "height": 100,
+          "scaleX": 1,
+          "scaleY": 1,
+          "d": "M-60,1160 C260,980 680,1270 1140,1040 L1140,1138 C700,1360 280,1095 -60,1248 Z",
+          "fill": {
+            "type": "linear",
+            "angle": 90,
+            "stops": [
+              [
+                0,
+                "#991B1B"
+              ],
+              [
+                0.35,
+                "#EF4444"
+              ],
+              [
+                0.7,
+                "#B91C1C"
+              ],
+              [
+                1,
+                "#7F1D1D"
+              ]
+            ]
+          },
+          "stroke": null,
+          "strokeWidth": 0,
+          "opacity": 0.96,
+          "angle": 0,
+          "locked": false
+        },
+        {
+          "id": "p1f",
+          "type": "path",
+          "name": "Ruban fin reflet",
+          "group": "08_ELEMENTS_DECORATIFS",
+          "x": 0,
+          "y": 0,
+          "width": 100,
+          "height": 100,
+          "scaleX": 1,
+          "scaleY": 1,
+          "d": "M-40,1085 C290,940 720,1200 1120,990",
+          "fill": "none",
+          "stroke": "#FCA5A5",
+          "strokeWidth": 3,
+          "opacity": 0.55,
+          "angle": 0,
+          "locked": false
+        },
+        {
+          "id": "r1g",
+          "type": "rect",
+          "name": "Voile bas texte",
+          "group": "02_TEXTURES",
+          "x": 0,
+          "y": 980,
+          "width": 1080,
+          "height": 370,
+          "rx": 0,
+          "fill": {
+            "type": "linear",
+            "angle": 180,
+            "stops": [
+              [
+                0,
+                "rgba(5,5,7,0)"
+              ],
+              [
+                0.5,
+                "rgba(5,5,7,0.55)"
+              ],
+              [
+                1,
+                "rgba(5,5,7,0.94)"
+              ]
+            ]
+          },
+          "stroke": null,
+          "strokeWidth": 0,
+          "opacity": 1,
+          "angle": 0,
+          "locked": false
+        },
+        {
+          "id": "r1h",
+          "type": "rect",
+          "name": "Barre rouge verticale",
+          "group": "08_ELEMENTS_DECORATIFS",
+          "x": 64,
+          "y": 84,
+          "width": 8,
+          "height": 224,
+          "rx": 0,
+          "fill": "#EF4444",
+          "stroke": null,
+          "strokeWidth": 0,
+          "opacity": 1,
+          "angle": 0,
+          "locked": false
+        },
+        {
+          "id": "t1i",
+          "type": "text",
+          "name": "Étiquette édition",
+          "group": "06_TEXTES",
+          "x": 96,
+          "y": 86,
+          "baseline": 103.85,
+          "width": 860,
+          "text": "[DATE : XX MOIS 20XX]   ·   CÉLÉBRATION",
+          "fontFamily": "DM Sans",
+          "fontWeight": 700,
+          "italic": false,
+          "fontSize": 21,
+          "fill": "#FCA5A5",
+          "align": "left",
+          "letterSpacing": 4,
+          "lineHeight": 1.15,
+          "opacity": 1,
+          "angle": 0,
+          "editable": true,
+          "locked": false
+        },
+        {
+          "id": "t1j",
+          "type": "text",
+          "name": "Titre principal",
+          "group": "05_TITRES",
+          "x": 96,
+          "y": 120,
+          "baseline": 211.8,
+          "width": 900,
+          "text": "JOYEUX\nANNIVERSAIRE",
+          "fontFamily": "Bebas Neue",
+          "fontWeight": 400,
+          "italic": false,
+          "fontSize": 108,
+          "fill": "#FFFFFF",
+          "align": "left",
+          "letterSpacing": 4,
+          "lineHeight": 0.96,
+          "opacity": 1,
+          "angle": 0,
+          "editable": true,
+          "locked": false
+        },
+        {
+          "id": "t1k",
+          "type": "text",
+          "name": "Nom en rouge",
+          "group": "05_TITRES",
+          "x": 96,
+          "y": 334,
+          "baseline": 369.7,
+          "width": 420,
+          "text": "[PRÉNOM & NOM]",
+          "fontFamily": "DM Serif Display",
+          "fontWeight": 400,
+          "italic": true,
+          "fontSize": 42,
+          "fill": "#EF4444",
+          "align": "left",
+          "letterSpacing": 0,
+          "lineHeight": 1.15,
+          "opacity": 1,
+          "angle": 0,
+          "editable": true,
+          "locked": false
+        },
+        {
+          "id": "r1l",
+          "type": "rect",
+          "name": "Cartouche vœu",
+          "group": "07_FORMES",
+          "x": 64,
+          "y": 1212,
+          "width": 952,
+          "height": 74,
+          "rx": 4,
+          "fill": "rgba(5,5,7,0.72)",
+          "stroke": "#EF4444",
+          "strokeWidth": 1.5,
+          "opacity": 1,
+          "angle": 0,
+          "locked": false
+        },
+        {
+          "id": "t1m",
+          "type": "text",
+          "name": "Texte vœu",
+          "group": "06_TEXTES",
+          "x": 92,
+          "y": 1232,
+          "baseline": 1248.15,
+          "width": 620,
+          "text": "« Que cette nouvelle année brille de santé, de grâce et de succès. »",
+          "fontFamily": "DM Sans",
+          "fontWeight": 500,
+          "italic": true,
+          "fontSize": 19,
+          "fill": "#F4F4F5",
+          "align": "left",
+          "letterSpacing": 0,
+          "lineHeight": 1.15,
+          "opacity": 1,
+          "angle": 0,
+          "editable": true,
+          "locked": false
+        },
+        {
+          "id": "t1n",
+          "type": "text",
+          "name": "Monogramme contact",
+          "group": "10_COORDONNEES",
+          "x": 740,
+          "y": 1232,
+          "baseline": 1246.45,
+          "width": 248,
+          "text": "RSVP · [+229 XX XX XX XX]",
+          "fontFamily": "DM Sans",
+          "fontWeight": 700,
+          "italic": false,
+          "fontSize": 17,
+          "fill": "#FCA5A5",
+          "align": "right",
+          "letterSpacing": 0.6,
+          "lineHeight": 1.15,
+          "opacity": 1,
+          "angle": 0,
+          "editable": true,
+          "locked": false
+        }
+      ]
+    }
+  ]
+}

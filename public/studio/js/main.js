@@ -168,6 +168,7 @@
     const fmtSel = h("select", {}, [
       ["png", "PNG — image sans perte"],
       ["jpg", "JPEG — image compressée"],
+      ["webp", "WebP — image légère haute qualité"],
       ["psd", "PSD — Photoshop multicalques (dossiers + textes éditables)"],
       ["svg", "SVG — vectoriel (textes en polices intégrées)"],
       ["pdf", "PDF — image (non vectoriel)"],
@@ -189,10 +190,10 @@
     const sc = () => (scaleSel.value === "dpi300" ? 300 / (doc.dpi || 96) : Number(scaleSel.value));
     const refresh = () => {
       st.format = fmtSel.value;
-      const raster = ["png", "jpg", "pdf"].includes(st.format);
+      const raster = ["png", "jpg", "webp", "pdf"].includes(st.format);
       rows.scale.hidden = !raster;
-      rows.quality.hidden = !["jpg", "pdf"].includes(st.format);
-      rows.transparent.hidden = !["png", "svg"].includes(st.format);
+      rows.quality.hidden = !["jpg", "webp", "pdf"].includes(st.format);
+      rows.transparent.hidden = !["png", "webp", "svg"].includes(st.format);
       rows.bleed.hidden = !raster;
       rows.pages.hidden = st.format === "gratlab" || st.format === "psd";
       qv.textContent = q.value + " %";
@@ -202,6 +203,7 @@
       const msg = {
         png: `Image ${w} × ${hh} px.`,
         jpg: `Image ${w} × ${hh} px.`,
+        webp: `Image WebP optimisée ${w} × ${hh} px (idéale pour WhatsApp et le web).`,
         psd: `Vrai fichier binaire Photoshop (.psd) ${doc.width} × ${doc.height} px avec dossiers (00_GUIDES à 10_COORDONNEES) et calques de texte modifiables. Ouvrable dans Photoshop et Photopea (polices absentes substituées par Photoshop).`,
         svg: `Texte, formes et images conservés comme éléments. ${doc.width} × ${doc.height} px.`,
         pdf: `PDF ${w} × ${hh} px contenant une image de la page : le texte n’est pas sélectionnable. Pour une impression nette, choisissez 300 dpi.`,

@@ -600,6 +600,70 @@
     });
   }
 
+  /* ---------- Carrousel animé des 3 visuels à l'accueil ---------- */
+  const heroStage = $("heroStage");
+  if (heroStage) {
+    const wrap = heroStage.closest(".hero-showcase");
+    const decks = [...heroStage.querySelectorAll("[data-hero-deck]")];
+    const dots = [...(wrap ? wrap.querySelectorAll("[data-hero-go]") : [])];
+    const labelEl = $("heroLabel");
+    if (decks.length > 1) {
+      let idx = 0;
+      let timer = null;
+      const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const apply = (next) => {
+        idx = (next + decks.length) % decks.length;
+        decks.forEach((d, i) => {
+          const act = i === idx;
+          d.classList.toggle("is-active", act);
+          d.setAttribute("aria-hidden", String(!act));
+        });
+        dots.forEach((dot, i) => {
+          const act = i === idx;
+          dot.classList.remove("is-active");
+          dot.setAttribute("aria-selected", String(act));
+          if (act) {
+            void dot.offsetWidth;
+            dot.classList.add("is-active");
+          }
+        });
+        if (labelEl) {
+          labelEl.style.opacity = "0";
+          setTimeout(() => {
+            labelEl.textContent = decks[idx].dataset.label || "";
+            labelEl.style.opacity = "1";
+          }, 160);
+        }
+      };
+      const stop = () => { if (timer) { clearInterval(timer); timer = null; } };
+      const start = () => {
+        stop();
+        if (reduced) return;
+        timer = setInterval(() => apply(idx + 1), 4800);
+      };
+      dots.forEach((dot) => {
+        dot.addEventListener("click", () => {
+          apply(Number(dot.dataset.heroGo) || 0);
+          start();
+        });
+      });
+      if (wrap) {
+        wrap.querySelectorAll("[data-hero-dir]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            apply(idx + Number(btn.dataset.heroDir || 1));
+            start();
+          });
+        });
+        wrap.addEventListener("mouseenter", () => { wrap.classList.add("is-paused"); stop(); });
+        wrap.addEventListener("mouseleave", () => { wrap.classList.remove("is-paused"); start(); });
+        wrap.addEventListener("focusin", () => { wrap.classList.add("is-paused"); stop(); });
+        wrap.addEventListener("focusout", () => { wrap.classList.remove("is-paused"); start(); });
+      }
+      document.addEventListener("visibilitychange", () => { document.hidden ? stop() : start(); });
+      start();
+    }
+  }
+
   /* ---------- Global ---------- */
   document.addEventListener("keydown", (e) => {
     if (e.key === "/" && !/input|textarea|select/i.test(document.activeElement.tagName) && qInput) {

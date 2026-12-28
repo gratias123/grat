@@ -662,7 +662,7 @@
     const wsel = h("select", { "aria-label": "Graisse" });
     const fillW = () => { wsel.replaceChildren(...GL.FONTS[o.fontFamily].weights.map((w) => h("option", { value: w, text: { 400: "Normal", 500: "Moyen", 600: "Demi-gras", 700: "Gras", 800: "Extra-gras" }[w], selected: w === GL.nearestWeight(o.fontFamily, Number(o.fontWeight)) }))); };
     fillW();
-    const applyFont = async (f, w) => { await GL.ensureFont(f, w); o.set({ fontFamily: f, fontWeight: GL.nearestWeight(f, w) }); o.initDimensions(); o.setCoords(); ed.canvas.requestRenderAll(); ed.commit("Police"); renderInspector(); };
+    const applyFont = async (f, w) => { await GL.ensureFont(f, w, o.fontStyle === "italic"); o.set({ fontFamily: f, fontWeight: GL.nearestWeight(f, w) }); o.initDimensions(); o.setCoords(); ed.canvas.requestRenderAll(); ed.commit("Police"); renderInspector(); };
     fam.onchange = () => applyFont(fam.value, Number(o.fontWeight) || 400);
     wsel.onchange = () => applyFont(o.fontFamily, Number(wsel.value));
     const area = h("textarea", { rows: 3, "aria-label": "Contenu du texte", value: o.text });
