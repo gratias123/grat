@@ -187,3 +187,7 @@ body.has-sel:not(.props-open) .fab{display:block}
 @media (prefers-reduced-motion:reduce){.nudge{animation:none}}
 
 .ai-q{width:100%;box-sizing:border-box;font:inherit;padding:8px;border-radius:8px;margin-bottom:8px}
+.ai-chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 6px}
+.ai-chip{border:1px solid var(--line);background:var(--pan2);color:var(--ink);border-radius:6px;padding:5px 8px;font:600 11px/1.25 system-ui,sans-serif;cursor:pointer;transition:border-color .15s,background .15s}
+.ai-chip:hover{border-color:var(--acc);background:rgba(20,85,255,.14)}
+.pnote.err{color:#fca5a5;border-left:3px solid #ef4444;padding-left:8px}

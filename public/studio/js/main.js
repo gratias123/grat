@@ -165,7 +165,14 @@
     const st = { format: "png", pages: "current", dpi: doc.dpi || 96, scale: 1, quality: 0.92, transparent: false, bleed: 0 };
     const body = h("div", { class: "exp" });
     const info = h("p", { class: "pnote" });
-    const fmtSel = h("select", {}, [["png", "PNG — image sans perte"], ["jpg", "JPEG — image compressée"], ["svg", "SVG — vectoriel (textes en polices intégrées)"], ["pdf", "PDF — image (non vectoriel)"], ["gratlab", "Projet GratLab (.gratlab) — éditable"]].map(([v, l]) => h("option", { value: v, text: l })));
+    const fmtSel = h("select", {}, [
+      ["png", "PNG — image sans perte"],
+      ["jpg", "JPEG — image compressée"],
+      ["psd", "PSD — Photoshop multicalques (dossiers + textes éditables)"],
+      ["svg", "SVG — vectoriel (textes en polices intégrées)"],
+      ["pdf", "PDF — image (non vectoriel)"],
+      ["gratlab", "Projet GratLab (.gratlab) — éditable"]
+    ].map(([v, l]) => h("option", { value: v, text: l })));
     const pagesSel = h("select", {}, h("option", { value: "current", text: "Page actuelle" }), multi ? h("option", { value: "all", text: "Toutes les pages (" + doc.pages.length + ")" }) : null);
     const scaleSel = h("select", {}, [[1, "Taille d’origine (×1)"], [2, "Double (×2)"], [3, "Triple (×3)"], [0.5, "Moitié (×0,5)"], ["dpi300", "Impression 300 dpi"]].map(([v, l]) => h("option", { value: v, text: l })));
     const q = h("input", { type: "range", min: 50, max: 100, value: 92 });
@@ -187,17 +194,24 @@
       rows.quality.hidden = !["jpg", "pdf"].includes(st.format);
       rows.transparent.hidden = !["png", "svg"].includes(st.format);
       rows.bleed.hidden = !raster;
-      rows.pages.hidden = st.format === "gratlab";
+      rows.pages.hidden = st.format === "gratlab" || st.format === "psd";
       qv.textContent = q.value + " %";
       const bleedPx = Math.round((Number(bleedSel.value) / 25.4) * (doc.dpi || 96));
       const k = raster ? sc() : 1;
       const w = Math.round((doc.width + bleedPx * 2) * k), hh = Math.round((doc.height + bleedPx * 2) * k);
-      const msg = { png: `Image ${w} × ${hh} px.`, jpg: `Image ${w} × ${hh} px.`, svg: `Texte, formes et images conservés comme éléments. ${doc.width} × ${doc.height} px.`, pdf: `PDF ${w} × ${hh} px contenant une image de la page : le texte n’est pas sélectionnable. Pour une impression nette, choisissez 300 dpi.`, gratlab: "Fichier de projet complet (calques, textes, images intégrées), réouvrable dans GratLab Studio." }[st.format];
+      const msg = {
+        png: `Image ${w} × ${hh} px.`,
+        jpg: `Image ${w} × ${hh} px.`,
+        psd: `Vrai fichier binaire Photoshop (.psd) ${doc.width} × ${doc.height} px avec dossiers (00_GUIDES à 10_COORDONNEES) et calques de texte modifiables. Ouvrable dans Photoshop et Photopea (polices absentes substituées par Photoshop).`,
+        svg: `Texte, formes et images conservés comme éléments. ${doc.width} × ${doc.height} px.`,
+        pdf: `PDF ${w} × ${hh} px contenant une image de la page : le texte n’est pas sélectionnable. Pour une impression nette, choisissez 300 dpi.`,
+        gratlab: "Fichier de projet complet (calques, textes, images intégrées), réouvrable dans GratLab Studio."
+      }[st.format];
       info.textContent = msg;
-      info.className = "pnote" + (st.format === "pdf" ? " hl" : "");
+      info.className = "pnote" + (st.format === "pdf" || st.format === "psd" ? " hl" : "");
     };
     [fmtSel, pagesSel, scaleSel, q, tr, bleedSel].forEach((e) => e.addEventListener("input", refresh));
-    body.append(h("label", { class: "nf" }, h("span", { text: "Format" }), fmtSel), rows.pages, rows.scale, rows.quality, rows.transparent, rows.bleed, info, h("p", { class: "pnote", text: "Le fichier PSD d’origine reste téléchargeable depuis la fiche du modèle dans le catalogue. Studio n’exporte pas de PSD." }));
+    body.append(h("label", { class: "nf" }, h("span", { text: "Format" }), fmtSel), rows.pages, rows.scale, rows.quality, rows.transparent, rows.bleed, info, h("p", { class: "pnote", text: "Export PSD généré en direct depuis les calques actifs (les effets vectoriels complexes sont pré-rendus sur leur calque pour une fidélité maximale)." }));
     refresh();
     const prog = h("p", { class: "pnote", role: "status" });
     body.append(prog);

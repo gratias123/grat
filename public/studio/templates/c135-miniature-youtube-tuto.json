@@ -1,0 +1,400 @@
+{
+  "format": "gratlab",
+  "version": 1,
+  "id": "c135-miniature-youtube-tuto",
+  "name": "Miniature YouTube — Tutoriel Amber",
+  "category": "Digital & web",
+  "collectionCode": "J",
+  "collectionSlug": "reseaux-sociaux-createurs",
+  "archetype": "social-creator",
+  "width": 1280,
+  "height": 720,
+  "unit": "px",
+  "dpi": 300,
+  "orientation": "landscape",
+  "fonts": [
+    "DM Sans",
+    "Bricolage Grotesque",
+    "Space Grotesk",
+    "Syne",
+    "DM Serif Display",
+    "Bebas Neue"
+  ],
+  "pages": [
+    {
+      "id": "p1",
+      "name": "Page 1",
+      "background": "#170C05",
+      "objects": [
+        {
+          "id": "r3187",
+          "type": "rect",
+          "name": "Fond dégradé principal",
+          "group": "01_BACKGROUND",
+          "x": 0,
+          "y": 0,
+          "width": 1280,
+          "height": 720,
+          "rx": 0,
+          "fill": {
+            "type": "linear",
+            "angle": 195,
+            "stops": [
+              [
+                0,
+                "#170C05"
+              ],
+              [
+                0.55,
+                "#2B1609"
+              ],
+              [
+                1,
+                "#170C05"
+              ]
+            ]
+          },
+          "stroke": null,
+          "strokeWidth": 0,
+          "angle": 0,
+          "opacity": 1,
+          "locked": true,
+          "replaceable": false
+        },
+        {
+          "id": "e3188",
+          "type": "ellipse",
+          "name": "Halo lumineux",
+          "group": "08_ELEMENTS_DECORATIFS",
+          "x": 480,
+          "y": -194.4,
+          "width": 1036.8,
+          "height": 1036.8,
+          "fill": {
+            "type": "radial",
+            "cx": 50,
+            "cy": 50,
+            "r": 50,
+            "stops": [
+              [
+                0,
+                "#F97316",
+                0.34
+              ],
+              [
+                0.55,
+                "#F97316",
+                0.09520000000000002
+              ],
+              [
+                1,
+                "#F97316",
+                0
+              ]
+            ]
+          },
+          "stroke": null,
+          "strokeWidth": 0,
+          "opacity": 1,
+          "locked": false,
+          "replaceable": false
+        },
+        {
+          "id": "e3189",
+          "type": "ellipse",
+          "name": "Halo lumineux",
+          "group": "08_ELEMENTS_DECORATIFS",
+          "x": -204,
+          "y": 216,
+          "width": 792,
+          "height": 792,
+          "fill": {
+            "type": "radial",
+            "cx": 50,
+            "cy": 50,
+            "r": 50,
+            "stops": [
+              [
+                0,
+                "#FACC15",
+                0.18
+              ],
+              [
+                0.55,
+                "#FACC15",
+                0.0504
+              ],
+              [
+                1,
+                "#FACC15",
+                0
+              ]
+            ]
+          },
+          "stroke": null,
+          "strokeWidth": 0,
+          "opacity": 1,
+          "locked": false,
+          "replaceable": false
+        },
+        {
+          "id": "p3190",
+          "type": "path",
+          "name": "Trame de points",
+          "group": "02_TEXTURES",
+          "d": "M44.5,47 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0 M87.5,47 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0 M130.5,47 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0 M173.5,47 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0 M216.5,47 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0 M259.5,47 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0 M302.5,47 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0 M345.5,47 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0 M388.5,47 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0 M431.5,47 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0 M44.5,90 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0 M87.5,90 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0 M130.5,90 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0 M173.5,90 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0 M216.5,90 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0 M259.5,90 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0 M302.5,90 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0 M345.5,90 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0 M388.5,90 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0 M431.5,90 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0 M44.5,133 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0 M87.5,133 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0 M130.5,133 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0 M173.5,133 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0 M216.5,133 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0 M259.5,133 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0 M302.5,133 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0 M345.5,133 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0 M388.5,133 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0 M431.5,133 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0 M44.5,176 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0 M87.5,176 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0 M130.5,176 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0 M173.5,176 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0 M216.5,176 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0 M259.5,176 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0 M302.5,176 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0 M345.5,176 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0 M388.5,176 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0 M431.5,176 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0 M44.5,219 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0 M87.5,219 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0 M130.5,219 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0 M173.5,219 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0 M216.5,219 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0 M259.5,219 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0 M302.5,219 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0 M345.5,219 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0 M388.5,219 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0 M431.5,219 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0",
+          "x": 0,
+          "y": 0,
+          "width": 430,
+          "height": 215,
+          "scaleX": 1,
+          "scaleY": 1,
+          "fill": "#F97316",
+          "stroke": null,
+          "strokeWidth": 0,
+          "angle": 0,
+          "opacity": 0.2,
+          "locked": false
+        },
+        {
+          "id": "p3191",
+          "type": "path",
+          "name": "Panneau diagonal droit",
+          "group": "07_FORMES",
+          "d": "M716.8000000000001,0 L1280,0 L1280,720 L614.4,720 Z",
+          "x": 0,
+          "y": 0,
+          "width": 100,
+          "height": 100,
+          "scaleX": 1,
+          "scaleY": 1,
+          "fill": "#2B1609",
+          "stroke": null,
+          "strokeWidth": 0,
+          "angle": 0,
+          "opacity": 0.75,
+          "locked": false
+        },
+        {
+          "id": "p3192",
+          "type": "path",
+          "name": "Ligne diagonale accent",
+          "group": "08_ELEMENTS_DECORATIFS",
+          "d": "M704,0 L723.1999999999999,0 L620.8,720 L601.5999999999999,720 Z",
+          "x": 0,
+          "y": 0,
+          "width": 100,
+          "height": 100,
+          "scaleX": 1,
+          "scaleY": 1,
+          "fill": "#F97316",
+          "stroke": null,
+          "strokeWidth": 0,
+          "angle": 0,
+          "opacity": 1,
+          "locked": false
+        },
+        {
+          "id": "r3193",
+          "type": "rect",
+          "name": "Badge texte",
+          "group": "08_ELEMENTS_DECORATIFS",
+          "x": 47,
+          "y": 79,
+          "width": 200,
+          "height": 58,
+          "rx": 29,
+          "fill": "#F97316",
+          "stroke": null,
+          "strokeWidth": 0,
+          "angle": 0,
+          "opacity": 1,
+          "locked": false,
+          "replaceable": false
+        },
+        {
+          "id": "t3194",
+          "type": "text",
+          "name": "Texte badge",
+          "group": "05_TITRES",
+          "x": 57,
+          "y": 92.34,
+          "baseline": 116.96,
+          "width": 180,
+          "text": "ASTUCE",
+          "fontFamily": "Space Grotesk",
+          "fontWeight": 700,
+          "italic": false,
+          "fontSize": 28,
+          "fill": "#FFFFFF",
+          "align": "center",
+          "letterSpacing": 1.2,
+          "lineHeight": 1.06,
+          "opacity": 1,
+          "angle": 0,
+          "editable": true
+        },
+        {
+          "id": "t3195",
+          "type": "text",
+          "name": "Surtitre",
+          "group": "06_TEXTES",
+          "x": 47,
+          "y": 202.78,
+          "baseline": 223,
+          "width": 614,
+          "text": "TUTO COMPLET",
+          "fontFamily": "Space Grotesk",
+          "fontWeight": 700,
+          "italic": false,
+          "fontSize": 23,
+          "fill": "#FACC15",
+          "align": "left",
+          "letterSpacing": 3,
+          "lineHeight": 1.12,
+          "opacity": 1,
+          "angle": 0,
+          "editable": true
+        },
+        {
+          "id": "t3196",
+          "type": "text",
+          "name": "Titre principal",
+          "group": "05_TITRES",
+          "x": 47,
+          "y": 287.03,
+          "baseline": 360,
+          "width": 654,
+          "text": "STOP À\nCETTE ERREUR",
+          "fontFamily": "Bricolage Grotesque",
+          "fontWeight": 800,
+          "italic": false,
+          "fontSize": 83,
+          "fill": "#FFF7ED",
+          "align": "left",
+          "letterSpacing": 0,
+          "lineHeight": 0.96,
+          "opacity": 1,
+          "angle": 0,
+          "editable": true
+        },
+        {
+          "id": "t3197",
+          "type": "text",
+          "name": "Sous-titre",
+          "group": "06_TEXTES",
+          "x": 47,
+          "y": 509.26,
+          "baseline": 533,
+          "width": 614,
+          "text": "[Outil / Domaine]",
+          "fontFamily": "DM Sans",
+          "fontWeight": 600,
+          "italic": false,
+          "fontSize": 27,
+          "fill": "#C9AD97",
+          "align": "left",
+          "letterSpacing": 0,
+          "lineHeight": 1.25,
+          "opacity": 1,
+          "angle": 0,
+          "editable": true
+        },
+        {
+          "id": "r3198",
+          "type": "rect",
+          "name": "Zone photo — Capture / Portrait",
+          "group": "03_IMAGES_PRINCIPALES",
+          "x": 772,
+          "y": 87,
+          "width": 461,
+          "height": 547,
+          "rx": 24,
+          "fill": {
+            "type": "linear",
+            "angle": 145,
+            "stops": [
+              [
+                0,
+                "#2B1609",
+                0.98
+              ],
+              [
+                1,
+                "#170C05",
+                0.92
+              ]
+            ]
+          },
+          "stroke": "#F97316",
+          "strokeWidth": 2.5,
+          "strokeDash": [
+            10,
+            7
+          ],
+          "angle": 0,
+          "opacity": 1,
+          "locked": false,
+          "replaceable": true
+        },
+        {
+          "id": "e3199",
+          "type": "ellipse",
+          "name": "Icône portrait tête",
+          "group": "04_IMAGES_SECONDAIRES",
+          "x": 969.54,
+          "y": 309.4,
+          "width": 65.92,
+          "height": 65.92,
+          "fill": "#F97316",
+          "stroke": null,
+          "strokeWidth": 0,
+          "opacity": 0.36,
+          "locked": false,
+          "replaceable": false
+        },
+        {
+          "id": "p3200",
+          "type": "path",
+          "name": "Icône portrait buste",
+          "group": "04_IMAGES_SECONDAIRES",
+          "d": "M939.11,426.03 Q1002.5,365.18 1065.89,426.03 Z",
+          "x": 0,
+          "y": 0,
+          "width": 126.78,
+          "height": 60.85,
+          "scaleX": 1,
+          "scaleY": 1,
+          "fill": "#F97316",
+          "stroke": null,
+          "strokeWidth": 0,
+          "angle": 0,
+          "opacity": 0.28,
+          "locked": false
+        },
+        {
+          "id": "t3201",
+          "type": "text",
+          "name": "Indication zone photo",
+          "group": "04_IMAGES_SECONDAIRES",
+          "x": 788,
+          "y": 456.34,
+          "baseline": 473.92,
+          "width": 429,
+          "text": "CAPTURE / PORTRAIT",
+          "fontFamily": "Space Grotesk",
+          "fontWeight": 700,
+          "italic": false,
+          "fontSize": 20,
+          "fill": "#C9AD97",
+          "align": "center",
+          "letterSpacing": 1.5,
+          "lineHeight": 1.12,
+          "opacity": 0.85,
+          "angle": 0,
+          "editable": true
+        }
+      ]
+    }
+  ]
+}

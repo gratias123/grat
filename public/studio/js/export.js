@@ -164,6 +164,22 @@
       const d = await GL.embedDoc(doc);
       return { blob: new Blob([JSON.stringify(d)], { type: "application/json" }), name: `${base}.gratlab` };
     }
+    if (opt.format === "psd") {
+      progress && progress(0, 1);
+      const d = await GL.embedDoc(doc);
+      const r = await fetch("/api/studio/export-psd", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ doc: d, filename: base })
+      });
+      if (!r.ok) {
+        let msg = "Export PSD impossible.";
+        try { const err = await r.json(); if (err && err.error) msg = err.error; } catch {}
+        throw new Error(msg);
+      }
+      const blob = await r.blob();
+      return { blob, name: `${base}.psd` };
+    }
     if (opt.format === "pdf") {
       const imgs = [];
       for (const [n, i] of idx.entries()) {

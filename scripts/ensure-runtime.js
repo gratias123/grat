@@ -61,10 +61,12 @@ function ensureRuntime(root = ROOT) {
     )) copied++;
   }
 
-  // Ensure Studio HTML shell exists
+  // Ensure Studio HTML shell exists and matches current JS/CSS hash
   const studioShellPath = path.join(root, "lib", "studio-shell.html");
-  if (!fs.existsSync(studioShellPath)) {
-    const studio = require(path.join(root, "lib", "studio.js"));
+  const studio = require(path.join(root, "lib", "studio.js"));
+  const fresh = fs.readFileSync(path.join(root, "views", "studio.html"), "utf8").replace(/__V__/g, studio.version ? studio.version(root) : "dev");
+  const current = fs.existsSync(studioShellPath) ? fs.readFileSync(studioShellPath, "utf8") : "";
+  if (current !== fresh) {
     studio.writeShell(root);
     copied++;
   }

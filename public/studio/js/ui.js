@@ -48,7 +48,7 @@
   GL.closeDialog = () => { const d = $("#dlg"); if (d.open) d.close(""); };
 
   const state = { tab: "templates", open: window.innerWidth > 820 };
-  const TABS = [["assistant", "Assistant"], ["templates", "Modèles"], ["text", "Texte"], ["images", "Images"], ["shapes", "Formes"], ["elements", "Éléments"], ["style", "Style"], ["pages", "Calques"]];
+  const TABS = [["assistant", "AI Designer"], ["templates", "Modèles"], ["text", "Texte"], ["images", "Images"], ["shapes", "Formes"], ["elements", "Éléments"], ["style", "Style"], ["pages", "Calques"]];
   const renderRail = () => {
     $("#rail").replaceChildren(...TABS.map(([id, label]) => h("button", { class: "rt" + (state.tab === id && state.open ? " on" : ""), type: "button", "aria-pressed": String(state.tab === id && state.open), onclick: () => { if (state.tab === id && window.innerWidth <= 820) state.open = !state.open; else { state.tab = id; state.open = true; } renderRail(); renderPanel(); } }, icon(id), h("span", { text: label }), ...(id === "assistant" && state.badge ? [h("i", { class: "bdg", text: String(state.badge) })] : []))));
     document.body.classList.toggle("panel-open", state.open);
@@ -390,33 +390,175 @@
   }
   const LEVEL = { todo: "À faire", warn: "À corriger", tip: "Conseil", info: "Pour commencer", ok: "Prêt" };
   const count = (tips) => tips.filter((t) => ["todo", "warn", "tip"].includes(t.level)).length;
-  const ai = { q: "", a: "", busy: false };
+  const ai = { q: "", a: "", err: false, busy: false };
+  const AI_CHIPS = [
+    ["Créer une affiche", "Crée une affiche événementielle professionnelle et percutante (1080×1350) avec champs modifiables [Nom], [Date], [Lieu] et [+229 XX XX XX XX]."],
+    ["Moderniser ce design", "Modernise ce design : améliore la hiérarchie visuelle, les contrastes, les espacements et l’équilibre typographique sans supprimer les infos clés."],
+    ["Remplacer une photo", "Optimise et repositionne l’emplacement photo principal pour mettre davantage en valeur le visuel."],
+    ["Améliorer la typographie", "Améliore la typographie : choisis des polices plus expressives, ajuste les tailles et renforce le contraste du titre principal."],
+    ["Refaire la composition", "Propose une nouvelle mise en page plus dynamique et mieux équilibrée avec marges de sécurité propres."],
+    ["Ajouter des effets", "Ajoute des accents graphiques, filets décoratifs et badges subtils pour donner plus de profondeur à cette création."],
+    ["Adapter le format", "Adapte cette composition en format vertical Statut WhatsApp 1080×1920 en réorganisant proprement les éléments."],
+    ["Créer une déclinaison", "Transforme la palette de couleurs vers une déclinaison luxe Noir & Or tout en gardant tous les textes lisibles."],
+    ["Préparer pour impression", "Optimise les marges de sécurité, la lisibilité des textes et le contraste pour une impression professionnelle."],
+    ["Publication WhatsApp", "Optimise ce visuel pour WhatsApp : titre très lisible sur mobile et bandeau contact bien visible."],
+    ["Nouvelle version", "Crée une variante audacieuse et contrastée de cette composition en conservant le sujet principal."]
+  ];
+
+  function buildDocSummary() {
+    const objs = cur().map((o) => {
+      const s = {
+        id: o.glId,
+        type: o.isType && o.isType("textbox") ? "text" : String(o.type || "").toLowerCase(),
+        name: o.glName || "",
+        group: o.glGroup || "",
+        x: Math.round(o.left || 0),
+        y: Math.round(o.top || 0),
+        w: Math.round((o.getScaledWidth && o.getScaledWidth()) || o.width || 0),
+        h: Math.round((o.getScaledHeight && o.getScaledHeight()) || o.height || 0),
+        fill: typeof o.fill === "string" ? o.fill : undefined
+      };
+      if (o.isType && o.isType("textbox")) {
+        s.text = String(o.text || "").slice(0, 140);
+        s.fontFamily = o.fontFamily;
+        s.fontSize = Math.round(o.fontSize || 24);
+      }
+      return s;
+    }).slice(0, 48);
+    return { name: ed.doc.name, width: ed.doc.width, height: ed.doc.height, background: ed.canvas.backgroundColor || "#FFFFFF", objects: objs };
+  }
+
+  async function applyAiPlan(plan) {
+    if (!plan || typeof plan !== "object") throw new Error("Plan IA vide.");
+    if (plan.mode === "create" && Array.isArray(plan.objects) && plan.objects.length) {
+      const next = GL.clone(ed.doc);
+      next.width = plan.width || next.width;
+      next.height = plan.height || next.height;
+      next.pages[ed.page] = { id: next.pages[ed.page].id || "p1", background: plan.background || "#0B0D11", objects: plan.objects };
+      GL.validateDoc(next);
+      ed.commit("AI Designer : création");
+      await ed.loadDoc(next);
+      ed.canvas.renderAll();
+      return;
+    }
+    if (!Array.isArray(plan.operations) || !plan.operations.length) return;
+    ed.commit("AI Designer : modification");
+    const cv = ed.canvas;
+    for (const op of plan.operations) {
+      if (op.op === "set_background" && op.background) {
+        cv.backgroundColor = op.background;
+      } else if (op.op === "resize_canvas" && op.width && op.height) {
+        await ed.resizeDoc(op.width, op.height);
+      } else if (op.op === "delete_object" && op.id) {
+        const target = cv.getObjects().find((o) => o.glId === op.id);
+        if (target) cv.remove(target);
+      } else if (op.op === "update_object" && op.id && op.patch) {
+        const target = cv.getObjects().find((o) => o.glId === op.id);
+        if (!target) continue;
+        const patch = { ...op.patch };
+        if (patch.x != null) { patch.left = patch.x; delete patch.x; }
+        if (patch.y != null) { patch.top = patch.y; delete patch.y; }
+        if (patch.name != null) { target.glName = patch.name; delete patch.name; }
+        if (patch.group != null) { target.glGroup = patch.group; delete patch.group; }
+        if (patch.fontFamily) await GL.ensureFont(patch.fontFamily, patch.fontWeight || target.fontWeight || 700);
+        target.set(patch);
+        if (target.isType && target.isType("textbox")) target.initDimensions();
+        target.setCoords();
+      } else if (op.op === "add_object" && op.object) {
+        try {
+          const fo = await GL.toFabric(op.object);
+          cv.add(fo);
+        } catch {}
+      }
+    }
+    cv.requestRenderAll();
+    ed.emit("change");
+  }
+
+  function applyLocalPalette(bg, accent, ink, muted) {
+    const cv = ed.canvas;
+    ed.commit("Palette locale");
+    cv.backgroundColor = bg;
+    for (const o of cv.getObjects()) {
+      const grp = String(o.glGroup || "");
+      const nm = String(o.glName || "").toLowerCase();
+      if (o.isType && o.isType("textbox")) {
+        if ((o.fontSize || 0) >= 34 || grp === "05_TITRES") o.set("fill", ink);
+        else if (nm.includes("surtitre") || nm.includes("kicker") || nm.includes("thème")) o.set("fill", accent);
+        else if (grp === "10_COORDONNEES") o.set("fill", ink);
+        else o.set("fill", muted);
+      } else if (nm.includes("fond") && grp === "01_BACKGROUND") {
+        o.set("fill", bg);
+      } else if (o.stroke && typeof o.stroke === "string") {
+        o.set("stroke", accent);
+      }
+    }
+    cv.requestRenderAll();
+    ed.emit("change");
+    GL.toast("Palette appliquée (annulable avec Ctrl+Z).");
+  }
+
   function aiBox() {
-    const input = h("textarea", { class: "ai-q", rows: "3", maxlength: "600", placeholder: "Ex. : propose un titre pour ma promo", "aria-label": "Votre demande" });
+    const input = h("textarea", { class: "ai-q", rows: "3", maxlength: "900", placeholder: "Décris le design que tu souhaites créer ou les modifications à apporter…", "aria-label": "Instruction GratLab AI Designer" });
     input.value = ai.q; input.oninput = () => { ai.q = input.value; };
-    const send = async () => {
-      if (ai.busy || !ai.q.trim()) return;
-      ai.busy = true; ai.a = "Je réfléchis…"; renderPanel();
+    const send = async (overridePrompt) => {
+      const promptText = String(overridePrompt || ai.q || "").trim();
+      if (ai.busy || !promptText) return;
+      ai.q = promptText;
+      ai.busy = true; ai.err = false; ai.a = "Exécution en cours sur le canvas…"; renderPanel();
       try {
-        const context = ed.canvas.getObjects().map((o) => o.text).filter(Boolean).join(" | ");
-        const r = await fetch("/api/assistant", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ question: ai.q, context }) });
-        const d = await r.json(); ai.a = d.answer || d.error;
-      } catch { ai.a = "Connexion impossible. Réessayez."; }
+        const r = await fetch("/api/studio/ai-designer", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ instruction: promptText, docSummary: buildDocSummary() })
+        });
+        const d = await r.json();
+        if (!r.ok || !d.plan) {
+          ai.err = true;
+          ai.a = d.error || "Service IA indisponible pour le moment.";
+        } else {
+          await applyAiPlan(d.plan);
+          ai.err = false;
+          ai.a = d.plan.summary + " (Annulable avec Ctrl+Z)";
+          GL.toast("Modifications IA appliquées !");
+        }
+      } catch {
+        ai.err = true;
+        ai.a = "Connexion impossible au service IA. Utilisez les actions rapides locales ci-dessous.";
+      }
       ai.busy = false; renderPanel();
     };
-    return sec("Demander à l’assistant", input, h("button", { class: "tbtn wide primary", type: "button", text: "Envoyer", onclick: send }), ...(ai.a ? [h("p", { class: "pnote", text: ai.a })] : []), h("p", { class: "pnote", text: "Votre demande et les textes du visuel sont envoyés à Google Gemini, qui peut les utiliser pour améliorer ses produits. N’écrivez rien de confidentiel." }));
+    const chips = h("div", { class: "ai-chips" }, AI_CHIPS.map(([label, prompt]) => h("button", {
+      class: "ai-chip", type: "button", text: label,
+      onclick: () => { ai.q = prompt; input.value = prompt; send(prompt); }
+    })));
+    return sec(
+      "GRATLAB AI DESIGNER",
+      input,
+      h("button", { class: "tbtn wide primary", type: "button", text: ai.busy ? "Exécution…" : "Exécuter sur le canvas", disabled: ai.busy, onclick: () => send() }),
+      ...(ai.a ? [h("p", { class: "pnote" + (ai.err ? " err" : " hl"), text: ai.a })] : []),
+      chips,
+      h("p", { class: "pnote", text: "Exécute des actions directes via Gemini côté serveur (nécessite GEMINI_API_KEY). N’incluez aucune donnée confidentielle." })
+    );
   }
   function panelAssistant(box) {
     const tips = analyze();
-    const quick = [["Changer un texte", () => { const t = cur().find((o) => o.isType && o.isType("textbox")); if (t) { pick(t); GL.toast("Double-cliquez sur le texte pour le modifier."); } else GL.openTab("text"); }], ["Ajouter une photo", () => GL.openTab("images")], ["Changer les couleurs", () => GL.openTab("style")], ["Ajouter un élément", () => GL.openTab("elements")], ["Exporter", () => $("#exportBtn").click()]];
+    const localActions = [
+      ["Noir & Or", () => applyLocalPalette("#0B0A08", "#EAB308", "#FAF8F5", "#B5ACA1")],
+      ["Bleu Électrique", () => applyLocalPalette("#0B0D11", "#1455FF", "#FFFFFF", "#A8B3C5")],
+      ["Statut WhatsApp", async () => { await ed.resizeDoc(1080, 1920); GL.toast("Adapté en 1080×1920 px (Statut WhatsApp)."); }],
+      ["Format Carré", async () => { await ed.resizeDoc(1080, 1080); GL.toast("Adapté en 1080×1080 px."); }],
+      ["Titres +15 %", () => { ed.commit("Titres +15 %"); cur().forEach((o) => { if (o.isType && o.isType("textbox") && ((o.fontSize || 0) >= 34 || o.glGroup === "05_TITRES")) { o.set("fontSize", Math.round(o.fontSize * 1.15)); o.initDimensions(); } }); ed.canvas.requestRenderAll(); ed.emit("change"); GL.toast("Titres agrandis."); }],
+      ["Masquer décors", () => { ed.commit("Masquer décors"); cur().forEach((o) => { if (o.glGroup === "08_ELEMENTS_DECORATIFS") { o.glHidden = !o.glHidden; o.set("visible", !o.glHidden); } }); ed.canvas.requestRenderAll(); ed.emit("change"); GL.toast("Décorations basculées."); }]
+    ];
+    const quick = [["Changer un texte", () => { const t = cur().find((o) => o.isType && o.isType("textbox")); if (t) { pick(t); GL.toast("Double-cliquez sur le texte pour le modifier."); } else GL.openTab("text"); }], ["Ajouter une photo", () => GL.openTab("images")], ["Changer les couleurs", () => GL.openTab("style")], ["Exporter PSD / PNG", () => $("#exportBtn").click()]];
     const fixable = tips.filter((t) => t.fix);
     box.append(...[
       aiBox(),
-      sec("Assistant", h("p", { class: "pnote", text: "Je surveille votre création et je vous propose des améliorations au fur et à mesure." })),
+      sec("Actions rapides locales (immédiat)", h("div", { class: "qgrid" }, localActions.map(([label, run]) => h("button", { class: "tbtn s", type: "button", text: label, onclick: run })))),
       fixable.length > 1 ? sec("Gagner du temps", h("button", { class: "tbtn wide primary", type: "button", text: `Tout corriger automatiquement (${fixable.length})`, onclick: () => { fixable.forEach((t) => t.fix()); setTimeout(renderPanel, 60); } })) : null,
-      sec(tips.length === 1 && tips[0].level === "ok" ? "Résultat" : `Mes suggestions (${count(tips)})`, ...tips.map((t) => h("div", { class: "tip tip-" + t.level }, h("span", { class: "tip-k", text: LEVEL[t.level] }), h("b", { text: t.title }), h("p", { text: t.text }), h("div", { class: "prow" }, t.actions.map(([label, run], i) => h("button", { class: "tbtn s" + (i === 0 ? " primary" : ""), type: "button", text: label, onclick: async () => { await run(); if (state.tab === "assistant") setTimeout(renderPanel, 60); } })))))),
-      sec("Aller plus vite", h("div", { class: "qgrid" }, quick.map(([label, run]) => h("button", { class: "tbtn", type: "button", text: label, onclick: run })))),
-      h("p", { class: "pnote", text: "Analyse automatique : lisibilité, taille et marges des textes, alignement, hiérarchie, éléments hors page, textes d’exemple et photos à remplacer." })
+      sec(tips.length === 1 && tips[0].level === "ok" ? "Contrôle qualité" : `Diagnostics (${count(tips)})`, ...tips.map((t) => h("div", { class: "tip tip-" + t.level }, h("span", { class: "tip-k", text: LEVEL[t.level] }), h("b", { text: t.title }), h("p", { text: t.text }), h("div", { class: "prow" }, t.actions.map(([label, run], i) => h("button", { class: "tbtn s" + (i === 0 ? " primary" : ""), type: "button", text: label, onclick: async () => { await run(); if (state.tab === "assistant") setTimeout(renderPanel, 60); } })))))),
+      sec("Aller plus vite", h("div", { class: "qgrid" }, quick.map(([label, run]) => h("button", { class: "tbtn", type: "button", text: label, onclick: run }))))
     ].filter(Boolean));
   }
   const nudge = { seen: new Set(), last: 0, doc: null, timer: null, el: null };

@@ -15,6 +15,8 @@ const studio = require("./lib/studio");
 const photos = require("./lib/photos");
 const discovery = require("./lib/discovery");
 const adminAuth = require("./lib/admin-auth");
+const psdWriter = require("./lib/psd-writer");
+const { runAiDesigner } = require("./lib/ai-designer");
 try { require("./scripts/ensure-runtime").ensureRuntime(); } catch (_) {}
 
 const PORT = process.env.PORT || 3e3;
@@ -59,7 +61,10 @@ app.use(helmet({
 }));
 app.use(compression());
 const discoveryBodyParser = express.json({ limit: "256kb" });
+const psdBodyParser = express.json({ limit: "12mb" });
 app.use("/api/admin/discovery", discoveryBodyParser);
+app.use("/api/studio/export-psd", psdBodyParser);
+app.use("/api/studio/ai-designer", express.json({ limit: "256kb" }));
 app.use(express.json({ limit: "20kb" }));
 
 const apiLimiter = rateLimit({ windowMs: 6e4, limit: 240, standardHeaders: true, legacyHeaders: false });
@@ -153,6 +158,8 @@ function publicAsset(r) {
     commercialOk: isImported ? (r.commercialOk === true ? true : r.commercialOk === false ? false : null) : true,
     attributionRequired: Boolean(r.attributionRequired),
     qualityScore: isImported ? (Number(r.qualityScore) || 0) : 100,
+    collectionCode: r.collectionCode || null,
+    collectionSlug: r.collectionSlug || null,
     thumb,
     scene,
     preview
@@ -395,17 +402,37 @@ app.get("/api/assets/:id/download", dlLimiter, ah(async (req, res) => {
 
   if (!(await fileAvailable(row))) {
     const slug = studio.nameOf(row.file_path);
+    const tplPath = path.join(__dirname, "public", "studio", "templates", `${slug}.json`);
     const showPath = path.join(__dirname, "public", "showcase", `${slug}.webp`);
-    if (SHOWCASE.has(slug) && fs.existsSync(showPath)) {
-      const sharp = require("sharp");
-      const nice = row.title.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "design";
-      const pngBuf = await sharp(showPath).png({ compressionLevel: 7 }).toBuffer();
+    const reqFmt = String(req.query.format || "").toLowerCase();
+    const nice = row.title.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "design";
+
+    const countDownload = async () => {
       const key = `${req.ip}:${id}`, now = Date.now();
       if (req.method === "GET" && !BOT.test(req.get("user-agent") || "") && !(recentDl.get(key) > now - 6e5)) {
         recentDl.set(key, now);
         if (recentDl.size > 5e3) for (const [k, t] of recentDl) if (t < now - 6e5) recentDl.delete(k);
         await sb().rpc("ga_bump", { asset_id: id, col: "downloads", delta: 1 });
       }
+    };
+
+    // Real multi-layer Photoshop PSD generation on demand for every native template!
+    if (reqFmt !== "png" && row.format === "psd" && /^[a-z0-9-]+$/i.test(slug) && fs.existsSync(tplPath)) {
+      const doc = JSON.parse(fs.readFileSync(tplPath, "utf8"));
+      const { buffer, meta } = await psdWriter.buildPsdBuffer(doc);
+      await countDownload();
+      return res
+        .set("Content-Type", "application/octet-stream")
+        .set("Content-Disposition", `attachment; filename="${nice}.psd"`)
+        .set("X-GratLab-PSD-Layers", String(meta.layers))
+        .set("X-GratLab-PSD-Text-Layers", String(meta.textLayers))
+        .send(buffer);
+    }
+
+    if (SHOWCASE.has(slug) && fs.existsSync(showPath)) {
+      const sharp = require("sharp");
+      const pngBuf = await sharp(showPath).png({ compressionLevel: 7 }).toBuffer();
+      await countDownload();
       return res.set("Content-Type", "image/png").set("Content-Disposition", `attachment; filename="${nice}.png"`).send(pngBuf);
     }
     return res.redirect(302, `/a/${id}-${slugify(row.title)}?dl=indisponible`);
@@ -750,7 +777,35 @@ app.get("/api/photos", ah(async (req, res) => {
   }
 }));
 
+app.post("/api/studio/export-psd", dlLimiter, ah(async (req, res) => {
+  const doc = req.body && req.body.doc;
+  if (!doc || typeof doc !== "object" || !Array.isArray(doc.pages) || !doc.pages.length) {
+    return res.status(400).json({ error: "Document Studio invalide." });
+  }
+  const safeName = String(req.body.filename || doc.name || "gratlab-design")
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^A-Za-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80) || "gratlab-design";
+  const { buffer, meta } = await psdWriter.buildPsdBuffer(doc);
+  return res
+    .set("Cache-Control", "no-store")
+    .set("Content-Type", "application/octet-stream")
+    .set("Content-Disposition", `attachment; filename="${safeName}.psd"`)
+    .set("X-GratLab-PSD-Layers", String(meta.layers))
+    .set("X-GratLab-PSD-Text-Layers", String(meta.textLayers))
+    .send(buffer);
+}));
+
 const aiLimiter = rateLimit({ windowMs: 36e5, limit: 15, standardHeaders: false, legacyHeaders: false, message: { error: AI_BUSY } });
+app.post("/api/studio/ai-designer", aiLimiter, async (req, res) => {
+  const instruction = String(req.body?.instruction || "").trim();
+  const docSummary = req.body?.docSummary;
+  const result = await runAiDesigner({ instruction, docSummary });
+  if (!result.ok) {
+    return res.status(result.status || 503).json({ error: result.error });
+  }
+  return res.json({ plan: result.plan, model: result.model });
+});
+
 app.post("/api/assistant", aiLimiter, async (req, res) => {
   const q = String(req.body?.question || "").trim().slice(0, 600);
   if (!q) return res.status(400).json({ error: "Écrivez votre demande." });
