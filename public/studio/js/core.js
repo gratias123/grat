@@ -9,11 +9,11 @@ window.GL = window.GL || {};
   GL.clone = (o) => JSON.parse(JSON.stringify(o));
 
   GL.FONTS = {
-    "DM Sans": { dir: "dm-sans", weights: [400, 500, 600, 700, 800], italics: [500], key: "sans" },
+    "DM Sans": { dir: "dm-sans", weights: [400, 500, 600, 700, 800], key: "sans" },
     "Bricolage Grotesque": { dir: "bricolage-grotesque", weights: [400, 500, 600, 700, 800], key: "brico" },
     "Syne": { dir: "syne", weights: [400, 500, 600, 700, 800], key: "syne" },
     "Space Grotesk": { dir: "space-grotesk", weights: [400, 500, 600, 700], key: "grot" },
-    "DM Serif Display": { dir: "dm-serif-display", weights: [400], italics: [400], key: "serif" },
+    "DM Serif Display": { dir: "dm-serif-display", weights: [400], key: "serif" },
     "Bebas Neue": { dir: "bebas-neue", weights: [400], key: "bebas" }
   };
   const loaded = new Map();

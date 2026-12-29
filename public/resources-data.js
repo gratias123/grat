@@ -269,8 +269,7 @@ window.GL_RES = {
       sample: "Éclat & Élégance à Cotonou",
       css: "'DM Serif Display', Georgia, serif",
       weights: [
-        ["Normal (400)", "/studio/fonts/dm-serif-display-400.ttf"],
-        ["Italique (400)", "/studio/fonts/dm-serif-display-400-italic.ttf"]
+        ["Normal (400)", "/studio/fonts/dm-serif-display-400.ttf"]
       ]
     },
     {

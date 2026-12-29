@@ -342,6 +342,8 @@
         const m = /^(\d{2,4})x(\d{2,4})$/.exec(new URLSearchParams(location.search).get("f") || "");
         const qs = new URLSearchParams(location.search);
         const pid = qs.get("photo");
+        const vecId = qs.get("vec");
+        const palRaw = qs.get("palette");
         if (pid && /^(lib-[a-z0-9_-]+|ov-[0-9a-f-]{36}|wm-\d{1,12})$/i.test(pid)) {
           const r = /^(\d{2,5})x(\d{2,5})$/.exec(qs.get("r") || "");
           const k = r ? +r[1] / +r[2] : 1;
@@ -353,6 +355,29 @@
           } catch (e) { GL.pendingToast = e.message || "Photo indisponible."; }
           await openDoc(doc);
           if (GL.pendingToast) { GL.toast(GL.pendingToast); GL.pendingToast = null; }
+        } else if (vecId && window.GL_RES && Array.isArray(window.GL_RES.vectors)) {
+          const item = window.GL_RES.vectors.find((v) => v.id === vecId);
+          const col = /^#[0-9a-f]{3,6}$/i.test(qs.get("c") || "") ? qs.get("c") : "#D4AF37";
+          const doc = GL.newDoc(item ? item.name : "Élément graphique", 1080, 1080);
+          if (col.toLowerCase() === "#ffffff") doc.pages[0].background = "#0B0D11";
+          if (item) {
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="512" height="512">${String(item.svg || "").replace(/CURRENT/g, col)}</svg>`;
+            doc.pages[0].objects.push({ id: GL.uid(), type: "image", src: "data:image/svg+xml;utf8," + encodeURIComponent(svg), x: 240, y: 240, width: 600, height: 600, name: item.name, group: "decors", crop: { zoom: 1, fx: 0.5, fy: 0.5 } });
+          }
+          await openDoc(doc);
+        } else if (palRaw) {
+          const colors = palRaw.split(",").map((c) => c.trim()).filter((c) => /^#[0-9a-f]{3,6}$/i.test(c)).slice(0, 5);
+          const name = (qs.get("n") || "Nouvelle composition").slice(0, 60);
+          const doc = GL.newDoc(name, 1080, 1350);
+          if (colors.length) {
+            doc.pages[0].background = colors[0];
+            doc.pages[0].objects.push({ id: GL.uid(), type: "rect", x: 0, y: 1120, width: 1080, height: 230, fill: colors[1] || colors[0], name: "Bandeau accent", group: "formes" });
+            doc.pages[0].objects.push({ id: GL.uid(), type: "rect", x: 100, y: 310, width: 180, height: 10, fill: colors[2] || "#FFFFFF", name: "Filet accent", group: "decors" });
+            doc.pages[0].objects.push({ id: GL.uid(), type: "text", text: name.toUpperCase(), x: 100, y: 350, width: 880, height: 180, fontFamily: "DM Serif Display", fontWeight: 700, fontSize: 78, fill: colors[4] || "#FFFFFF", align: "left", name: "Titre principal", group: "titres" });
+            doc.pages[0].objects.push({ id: GL.uid(), type: "text", text: "Personnalisez ce visuel ou demandez une proposition complète à l’AI Designer.", x: 100, y: 560, width: 820, height: 120, fontFamily: "DM Sans", fontWeight: 400, fontSize: 32, fill: colors[3] || "#E5E7EB", align: "left", name: "Sous-titre", group: "textes" });
+          }
+          await openDoc(doc);
+          GL.toast(`Palette « ${name} » appliquée.`);
         } else if (m) { const w = +m[1], hh = +m[2]; await openDoc(GL.newDoc("Document sans titre", w, hh)); }
         else if (!(await blankDialog())) await openDoc(GL.newDoc("Document sans titre", 1080, 1080));
       } else return fail("Adresse de document inconnue.");

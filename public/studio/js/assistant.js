@@ -215,6 +215,17 @@
     if (st.busy || !text) return;
     st.q = "";
     st.busy = true;
+    st.busyLabel = "Analyse du brief…";
+    st.busySec = 0;
+    const t0 = Date.now();
+    const busyTick = setInterval(() => {
+      if (!st.busy) return clearInterval(busyTick);
+      const sec = Math.round((Date.now() - t0) / 1000);
+      st.busySec = sec;
+      st.busyLabel = sec < 4 ? "Analyse du brief…" : sec < 12 ? "Direction artistique & palette…" : sec < 24 ? "Composition des calques…" : "Finalisation du rendu…";
+      const lbl = document.querySelector("#panel .aid-busy-txt");
+      if (lbl) lbl.textContent = `${st.busyLabel} (${sec} s)`;
+    }, 1000);
     st.messages.push({ role: "user", text });
     const history = st.messages
       .filter((m) => !m.err)
@@ -270,6 +281,7 @@
         text: "Connexion impossible au serveur IA. Utilisez les contrôles locaux ou l’onglet Contrôle."
       });
     }
+    clearInterval(busyTick);
     st.busy = false;
     GL.renderPanel && GL.renderPanel();
     setTimeout(scrollBottom, 40);
@@ -398,7 +410,7 @@
 
     if (st.busy) {
       list.append(
-        h("div", { class: "aid-msg assistant busy" }, h("span", { class: "aid-spin" }), h("span", { text: "Conception en cours…" }))
+        h("div", { class: "aid-msg assistant busy" }, h("span", { class: "aid-spin" }), h("span", { class: "aid-busy-txt", text: st.busySec ? `${st.busyLabel} (${st.busySec} s)` : (st.busyLabel || "Analyse du brief…") }))
       );
     }
     return list;

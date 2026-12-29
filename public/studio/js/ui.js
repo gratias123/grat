@@ -240,7 +240,57 @@
     await ed.addObject({ type: "path", d, name, x: Math.round((W - s) / 2), y: Math.round((H - (line ? s * 0.3 : s)) / 2), width: s, height: line ? Math.max(8, Math.round(s * 0.3)) : s, fill: line ? null : "#1455FF", stroke: line ? "#0B0D11" : null, strokeWidth: line ? Math.max(4, Math.round(W * 0.005)) : 0 });
   }
   function panelShapes(box) { box.append(sec("Formes géométriques", h("div", { class: "pgrid" }, SHAPES.map(([n, d]) => card(n, pathIcon(d, "fill"), () => addShape(n)))))); }
-  function panelElements(box) { box.append(sec("Éléments graphiques", h("div", { class: "pgrid" }, GL.ELEMENTS.map((e) => card(e[0], pathIcon(e[1], e[2]), () => addElement(e)))))); }
+  const vecState = { cat: "", color: "#F59E0B" };
+  const buildVecDataUrl = (item, color) => {
+    const inner = String(item.svg || "").replace(/CURRENT/g, color || "#F59E0B");
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="512" height="512">${inner}</svg>`;
+    return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
+  };
+  async function addVectorElement(item, color) {
+    const W = ed.doc.width, H = ed.doc.height;
+    const s = Math.round(Math.min(W, H) * 0.28);
+    const src = buildVecDataUrl(item, color || vecState.color);
+    await ed.addObject({ type: "image", src, x: Math.round((W - s) / 2), y: Math.round((H - s) / 2), width: s, height: s, name: item.name, group: "decors", crop: { zoom: 1, fx: 0.5, fy: 0.5 } });
+  }
+  function panelElements(box) {
+    const RES = window.GL_RES;
+    if (RES && Array.isArray(RES.vectors) && RES.vectors.length) {
+      const cats = [...new Set(RES.vectors.map((v) => v.cat))];
+      const swRow = h("div", { class: "vel-sw" },
+        (RES.colors || [["Or", "#D4AF37"], ["Noir", "#111827"], ["Blanc", "#FFFFFF"], ["Bleu", "#1455FF"], ["Rouge", "#DC2626"], ["Vert", "#16A34A"]]).map(([, hex]) =>
+          h("button", {
+            type: "button",
+            class: "swb" + (vecState.color.toLowerCase() === hex.toLowerCase() ? " on" : ""),
+            style: `background:${hex}`,
+            "aria-label": "Couleur " + hex,
+            onclick: () => { vecState.color = hex; renderPanel(); }
+          })
+        ),
+        h("input", { type: "color", class: "vel-cp", value: vecState.color, "aria-label": "Couleur libre", oninput: (e) => { vecState.color = e.target.value; renderPanel(); } })
+      );
+      const catRow = h("div", { class: "lyp-flt" },
+        [["", "Tout (" + RES.vectors.length + ")"], ...cats.map((c) => [c, c.split(" ")[0]])].map(([val, lbl]) =>
+          h("button", {
+            type: "button",
+            class: vecState.cat === val ? "on" : "",
+            text: lbl,
+            onclick: () => { vecState.cat = val; renderPanel(); }
+          })
+        )
+      );
+      const items = vecState.cat ? RES.vectors.filter((v) => v.cat === vecState.cat) : RES.vectors;
+      const isWhite = vecState.color.toLowerCase() === "#ffffff";
+      const grid = h("div", { class: "pgrid vel-grid" },
+        items.map((item) => {
+          const prev = h("span", { class: "vel-prev" + (isWhite ? " dark" : "") });
+          prev.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="44" height="44">${String(item.svg || "").replace(/CURRENT/g, vecState.color)}</svg>`;
+          return h("button", { type: "button", class: "pcard vel-card", title: item.name, onclick: () => addVectorElement(item, vecState.color) }, prev, h("span", { class: "vel-lbl", text: item.name }));
+        })
+      );
+      box.append(sec("Badges, icônes & ornements (36)", swRow, catRow, grid));
+    }
+    box.append(sec("Formes & tracés simples", h("div", { class: "pgrid" }, GL.ELEMENTS.map((e) => card(e[0], pathIcon(e[1], e[2]), () => addElement(e))))));
+  }
 
   function panelBackgrounds(box) {
     const solid = ["#FFFFFF", "#F4F5F7", "#0B0D11", "#14171D", "#1455FF", "#3B74FF", "#F59E0B", "#0F766E", "#FBF5E9", "#1E293B", "#DBEAFE", "#FEF3C7"];
@@ -761,9 +811,16 @@
       if (o.glReplace) body.unshift(h("p", { class: "pnote hl", text: "Cette image est prévue pour être remplacée." }));
     }
     box.replaceChildren(top, h("div", { class: "ibody" }, body));
-    if (s.length && window.innerWidth <= 1100) document.body.classList.add("has-sel"); else document.body.classList.remove("has-sel");
-    $("#propsBtn").hidden = !(s.length && window.innerWidth <= 1100);
+    syncPropsBtn(s);
   }
+  function syncPropsBtn(s = ed.sel()) {
+    const compactIns = window.innerWidth <= 1180;
+    if (s.length && compactIns) document.body.classList.add("has-sel"); else document.body.classList.remove("has-sel");
+    if (!compactIns) document.body.classList.remove("props-open");
+    const btn = $("#propsBtn");
+    if (btn) btn.hidden = !(compactIns && (s.length || window.innerWidth > 820));
+  }
+  window.addEventListener("resize", () => syncPropsBtn());
   GL.renderInspector = renderInspector;
   const liveFields = () => document.querySelectorAll("#inspector input[data-live]").forEach((i) => { if (document.activeElement !== i) i.value = String(Math.round(i._get() * 100) / 100); });
 

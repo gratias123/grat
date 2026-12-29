@@ -829,7 +829,9 @@ app.get("/api/studio/template/:id", ah(async (req, res) => {
 
 app.get("/api/photos", ah(async (req, res) => {
   try {
-    const d = await photos.search({ q: String(req.query.q || ""), page: parseInt(req.query.page, 10) || 1, orientation: String(req.query.o || ""), type: req.query.t === "illustration" ? "illustration" : "photo", remote: req.query.remote === "1" });
+    const rawT = String(req.query.t || req.query.type || "photo");
+    const safeT = rawT === "illustration" ? "illustration" : rawT === "texture" ? "texture" : "photo";
+    const d = await photos.search({ q: String(req.query.q || ""), page: parseInt(req.query.page, 10) || 1, orientation: String(req.query.o || ""), type: safeT, remote: req.query.remote === "1" });
     res.set("Cache-Control", cdn(600, 3600)).json(d);
   } catch (e) {
     if (e.status === 400) throw e;
@@ -1022,6 +1024,30 @@ const longCache = { maxAge: "30d", index: false, immutable: false };
 app.use("/library", express.static(path.join(__dirname, "public", "library"), longCache));
 app.use("/showcase", express.static(path.join(__dirname, "public", "showcase"), longCache));
 app.use("/studio/img", express.static(path.join(__dirname, "public", "studio", "img"), longCache));
+const STUDIO_IMG_FALLBACK = [
+  [/elder|patriarch|deuil|memorial|candle/i, "pro-elder-portrait.webp", true],
+  [/chef|tilapia|alloco|jollof|skewer|shito|dish|maquis/i, "plat-poisson-braise-maquis.webp"],
+  [/bakery|pastry/i, "menu-boulangerie-artisanale.webp"],
+  [/juice|yogurt|strawberry|drink/i, "cocktail-jus-tropical-frais.webp"],
+  [/wedding|floral|cake/i, "bouquet-mariage-ivoire-or.webp"],
+  [/pastor|worship|gospel|pool|party|golden-key/i, "scene-gospel-concert-lumiere.webp"],
+  [/skincare|glow|salon|braid/i, "post-cosmetique-sauge.webp"],
+  [/wax/i, "motif-wax-terracotta.webp"],
+  [/trainer|laptop|edu|mens-gala/i, "portrait-homme-business-costume.webp"],
+  [/bday-gold|gold/i, "texture-bokeh-champagne-or.webp"],
+  [/woman|bday|host/i, "portrait-femme-gala-or.webp"]
+];
+app.get("/studio/img/:file", (req, res, next) => {
+  const f = String(req.params.file || "");
+  if (!/^[a-z0-9._-]+\.(webp|jpg|jpeg|png)$/i.test(f)) return next();
+  const rule = STUDIO_IMG_FALLBACK.find(([re]) => re.test(f));
+  const target = rule
+    ? path.join(__dirname, "public", ...(rule[2] ? ["studio", "img"] : ["library"]), rule[1])
+    : path.join(__dirname, "public", "library", "texture-marbre-noir-or.webp");
+  if (!fs.existsSync(target)) return next();
+  res.set("Cache-Control", cdn(86400, 604800));
+  res.sendFile(target);
+});
 app.use("/studio/bg", express.static(path.join(__dirname, "public", "studio", "bg"), longCache));
 app.use("/studio/fonts", express.static(path.join(__dirname, "public", "studio", "fonts"), longCache));
 app.use("/fonts", express.static(path.join(__dirname, "public", "fonts"), longCache));

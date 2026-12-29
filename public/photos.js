@@ -167,7 +167,8 @@
           el("div", { class: "rv-vact" },
             el("button", { type: "button", class: "btn primary sm", text: "PNG", title: "Télécharger en PNG transparent 1200×1200 px", onclick: () => downloadPng(item) }),
             el("button", { type: "button", class: "btn sm", text: "SVG", title: "Télécharger en vecteur SVG", onclick: () => downloadSvg(item) }),
-            el("button", { type: "button", class: "btn sm", text: "Copier", title: "Copier le code SVG", onclick: () => copyText(buildSvgMarkup(item, state.vecColor, 512), `SVG copié : ${item.name}`) })
+            el("button", { type: "button", class: "btn sm", text: "Copier", title: "Copier le code SVG", onclick: () => copyText(buildSvgMarkup(item, state.vecColor, 512), `SVG copié : ${item.name}`) }),
+            el("a", { class: "btn sm", href: `/studio/new?vec=${encodeURIComponent(item.id)}&c=${encodeURIComponent(state.vecColor)}`, text: "Studio", title: "Ouvrir cet élément dans GratLab Studio" })
           )
         )
       ));
@@ -224,12 +225,19 @@
                 el("strong", { text: pal.name }),
                 el("span", { text: pal.use })
               ),
-              el("button", {
-                type: "button",
-                class: "btn sm",
-                text: "Copier CSS",
-                onclick: () => copyText(`:root { ${cssVars} }`, `Palette CSS copiée : ${pal.name}`)
-              })
+              el("div", { class: "rv-pbtns" },
+                el("button", {
+                  type: "button",
+                  class: "btn sm",
+                  text: "Copier CSS",
+                  onclick: () => copyText(`:root { ${cssVars} }`, `Palette CSS copiée : ${pal.name}`)
+                }),
+                el("a", {
+                  class: "btn primary sm",
+                  href: `/studio/new?palette=${encodeURIComponent(pal.colors.join(","))}&n=${encodeURIComponent(pal.name)}`,
+                  text: "Studio"
+                })
+              )
             )
           );
         })
@@ -452,11 +460,11 @@
       pst.t = "photo";
       if ($("pt")) $("pt").value = "photo";
       const qInit = (url.searchParams.get("q") || "").trim();
-      if (!pst.items.length || pst.loadedFor.startsWith("illustration|")) searchPhotos(pst.q || qInit);
+      if (!pst.items.length || !pst.loadedFor.startsWith("photo|")) searchPhotos(pst.q || qInit);
     } else if (state.tab === "textures") {
-      pst.t = "illustration";
-      if ($("pt")) $("pt").value = "illustration";
-      if (!pst.items.length || pst.loadedFor.startsWith("photo|")) searchPhotos("");
+      pst.t = "texture";
+      if ($("pt")) $("pt").value = "texture";
+      if (!pst.items.length || !pst.loadedFor.startsWith("texture|")) searchPhotos("");
     }
   }
 
