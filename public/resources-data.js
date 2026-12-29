@@ -319,7 +319,8 @@ window.GL_RES = {
       css: "'DM Sans', sans-serif",
       weights: [
         ["Normal (400)", "/studio/fonts/dm-sans-400.ttf"],
-        ["Italique (500)", "/studio/fonts/dm-sans-500-italic.ttf"],
+        ["Moyen (500)", "/studio/fonts/dm-sans-500.ttf"],
+        ["Demi-gras (600)", "/studio/fonts/dm-sans-600.ttf"],
         ["Gras (700)", "/studio/fonts/dm-sans-700.ttf"]
       ]
     }

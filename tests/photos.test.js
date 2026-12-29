@@ -53,8 +53,12 @@ test.before(async () => {
 });
 test.after(() => { proc && proc.kill(); up && up.close(); if (hadIndex) fs.writeFileSync(INDEX, hadIndex); else fs.rmSync(INDEX, { force: true }); });
 const j = async (u) => { const r = await fetch(base + u); return { r, d: await r.json().catch(() => ({})) }; };
-test("recherche : licences CC0 et domaine public seulement, texte nettoyé", async () => {
-  const { r, d: all } = await j("/api/photos?q=marché&page=1");
+test("recherche : bibliothèque locale instantanée puis Openverse CC0/PDM avec remote=1", async () => {
+  const local = await j("/api/photos?q=marché&page=1");
+  assert.equal(local.r.status, 200);
+  assert.equal(local.d.localOnly, true);
+  assert.equal(local.d.items[0].id, "lib-marche-cotonou");
+  const { r, d: all } = await j("/api/photos?q=marché&page=1&remote=1");
   assert.equal(r.status, 200);
   const d = { ...all, items: all.items.filter((x) => !x.id.startsWith("lib-")) };
   assert.deepEqual(d.items.map((x) => x.license), ["CC0", "Domaine public"]);
@@ -109,7 +113,7 @@ test("image Wikimedia", async () => {
 });
 test("page /photos : rendue, indexable, dans le menu et le sitemap", async () => {
   const h = await (await fetch(base + "/photos")).text();
-  assert.match(h, /<h1>Photos libres de droits<\/h1>/);
+  assert.match(h, /<h1>Ressources pour graphistes<\/h1>/);
   assert.match(h, /href="\/photos" data-nav="photos" aria-current="page"/);
   assert.match(h, /<script src="\/photos\.js(\?v=[a-f0-9]+)?" defer>/);
   assert.match(h, /name="robots" content="index, follow/);

@@ -124,9 +124,15 @@
         "aria-label": "Couleur personnalisée",
         oninput: (e) => {
           state.vecColor = e.target.value;
+          const isWhite = state.vecColor.toLowerCase() === "#ffffff";
+          host.querySelectorAll(".rv-sw").forEach((sw) => sw.classList.remove("on"));
           host.querySelectorAll("[data-vec-svg]").forEach((box) => {
             const it = RES.vectors.find((v) => v.id === box.dataset.vecSvg);
+            box.classList.toggle("dark-bg", isWhite);
             if (it) box.innerHTML = buildSvgMarkup(it, state.vecColor, 100);
+          });
+          host.querySelectorAll("a[data-vec-studio]").forEach((a) => {
+            a.href = `/studio/new?vec=${encodeURIComponent(a.dataset.vecStudio)}&c=${encodeURIComponent(state.vecColor)}`;
           });
         }
       })
@@ -168,7 +174,7 @@
             el("button", { type: "button", class: "btn primary sm", text: "PNG", title: "Télécharger en PNG transparent 1200×1200 px", onclick: () => downloadPng(item) }),
             el("button", { type: "button", class: "btn sm", text: "SVG", title: "Télécharger en vecteur SVG", onclick: () => downloadSvg(item) }),
             el("button", { type: "button", class: "btn sm", text: "Copier", title: "Copier le code SVG", onclick: () => copyText(buildSvgMarkup(item, state.vecColor, 512), `SVG copié : ${item.name}`) }),
-            el("a", { class: "btn sm", href: `/studio/new?vec=${encodeURIComponent(item.id)}&c=${encodeURIComponent(state.vecColor)}`, text: "Studio", title: "Ouvrir cet élément dans GratLab Studio" })
+            el("a", { class: "btn sm", "data-vec-studio": item.id, href: `/studio/new?vec=${encodeURIComponent(item.id)}&c=${encodeURIComponent(state.vecColor)}`, text: "Studio", title: "Insérer cet élément comme calque image SVG dans GratLab Studio" })
           )
         )
       ));
@@ -193,6 +199,7 @@
     host.replaceChildren(
       el("div", { class: "rv-toolbar" }, searchInput, swatchBar),
       catRow,
+      el("p", { class: "result-line", text: "Ces éléments s’insèrent dans le Studio comme calques image SVG haute netteté (recolorables avant insertion, non éditables en tracés Bézier individuels). Leur qualité vectorielle est conservée à l’export SVG." }),
       grid
     );
     drawGrid();
@@ -203,7 +210,7 @@
     const host = $("rvPalettes");
     if (!host) return;
     host.replaceChildren(
-      el("p", { class: "result-line", text: `${RES.palettes.length} palettes conçues pour l’affichage mobile, les réseaux sociaux et l’impression. Cliquez sur une couleur pour copier son code HEX.` }),
+      el("p", { class: "result-line", text: `${RES.palettes.length} palettes conçues pour l’affichage mobile, les réseaux sociaux et l’impression. Cliquez sur une couleur pour copier son code HEX. Le bouton Studio initialise une composition de départ simple aux couleurs choisies.` }),
       el("div", { class: "rv-pgrid" },
         RES.palettes.map((pal) => {
           const cssVars = pal.colors.map((c, i) => `--c${i + 1}: ${c};`).join(" ");
@@ -235,7 +242,8 @@
                 el("a", {
                   class: "btn primary sm",
                   href: `/studio/new?palette=${encodeURIComponent(pal.colors.join(","))}&n=${encodeURIComponent(pal.name)}`,
-                  text: "Studio"
+                  text: "Ouvrir la base",
+                  title: "Initialiser une composition de départ simple avec cette palette dans GratLab Studio"
                 })
               )
             )

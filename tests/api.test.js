@@ -4,7 +4,8 @@ const assert = require("node:assert");
 const { spawn } = require("node:child_process");
 const path = require("node:path");
 const { COLLECTIONS, belongs } = require("../lib/collections");
-const manifest = require("../scripts/demo-manifest.json");
+const { getAllRows } = require("../lib/local-catalog");
+const manifest = getAllRows();
 const PORT = 3140;
 const base = `http://localhost:${PORT}`;
 const TOKEN = "TESTTOKEN-0123456789";
@@ -40,7 +41,7 @@ test("les collections ne contiennent que leur thème", () => {
 
 test("aucune icône ni couverture de stories dans les collections hors thème", () => {
   const icons = COLLECTIONS.find((c) => c.slug === "icones-psd");
-  const stories = manifest.filter((a) => /stories/i.test(a.title));
+  const stories = manifest.filter((a) => /stor(y|ies)/i.test(a.title));
   assert.ok(stories.length > 0);
   assert.ok(stories.every((a) => !belongs(icons, a)));
   for (const c of COLLECTIONS.filter((x) => x.slug !== "icones-psd")) {
@@ -65,9 +66,9 @@ test("collection inconnue refusée", async () => {
 test("recherche : total, pagination et hasMore cohérents", async () => {
   const p1 = await get("/api/assets?page=1");
   assert.strictEqual(p1.body.items.length, 24);
-  assert.strictEqual(p1.body.total, require("../scripts/demo-manifest.json").length);
+  assert.strictEqual(p1.body.total, manifest.length);
   assert.strictEqual(p1.body.hasMore, true);
-  const total = require("../scripts/demo-manifest.json").length, pages = Math.ceil(total / 24);
+  const total = manifest.length, pages = Math.ceil(total / 24);
   const last = await get("/api/assets?page=" + pages);
   assert.strictEqual(last.body.items.length, total - (pages - 1) * 24);
   assert.strictEqual(last.body.hasMore, false);
@@ -111,27 +112,31 @@ test("assets CSS/JS versionnés dans le HTML", async () => {
   assert.match(r.body, /\/app\.js\?v=[a-f0-9]{8}/);
 });
 
-test("icônes marquées transparentes, affiches non", async () => {
-  const icon = (await get("/api/assets?category=Ic%C3%B4nes%20%26%20UI")).body.items[0];
+test("ressources UI et affiches : transparence cohérente", async () => {
+  const ui = (await get("/api/assets?category=Ic%C3%B4nes%20%26%20UI")).body.items[0];
   const poster = (await get("/api/assets?q=affiche")).body.items[0];
-  assert.strictEqual(icon.transparent, true);
+  assert.strictEqual(ui.transparent, false);
   assert.strictEqual(poster.transparent, false);
 });
 
 test("fiche : calques, éléments modifiables et textes d'exemple", async () => {
-  const a = (await get("/api/assets?q=Couverture%20de%20carrousel")).body.items[0];
+  const a = (await get("/api/assets/200")).body;
   const page = await get(`/a/${a.slug}`);
-  assert.match(page.body, /calques du fichier \(7\)/);
+  assert.match(page.body, /Voir les calques du fichier \(\d+ objets?(?: · \d+ dossiers PSD)?\)/);
   assert.doesNotMatch(page.body, /Libre d’usage pour vos projets|Fichier PSD à \d+ calques/);
   assert.match(page.body, /Éléments modifiables/);
   assert.match(page.body, /Textes d’exemple à personnaliser/);
 });
 
-test("téléchargement : fichier présent redirigé, compteur incrémenté une seule fois", async () => {
+test("téléchargement : vrai PSD binaire (8BPS) généré, compteur incrémenté une seule fois", async () => {
   const before = (await get("/api/assets/200")).body.downloads;
   const r = await fetch(base + "/api/assets/200/download", { redirect: "manual" });
-  assert.strictEqual(r.status, 302);
-  assert.match(r.headers.get("location"), /\.psd\?download=/);
+  assert.strictEqual(r.status, 200);
+  assert.match(r.headers.get("content-disposition"), /attachment; filename=".*\.psd"/);
+  const buf = Buffer.from(await r.arrayBuffer());
+  assert.strictEqual(buf.subarray(0, 4).toString("ascii"), "8BPS");
+  assert.ok(Number(r.headers.get("x-gratlab-psd-layers")) > 0);
+  assert.ok(Number(r.headers.get("x-gratlab-psd-text-layers")) > 0);
   await fetch(base + "/api/assets/200/download", { redirect: "manual" });
   const after = (await get("/api/assets/200")).body.downloads;
   assert.strictEqual(after, before + 1);

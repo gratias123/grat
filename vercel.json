@@ -126,7 +126,7 @@
   ],
   "functions": {
     "server.js": {
-      "includeFiles": "{views/**,lib/studio-index.json,lib/studio-shell.html,lib/library-index.json,lib/scenes-index.json,public/studio/templates/**}"
+      "includeFiles": "{views/**,lib/studio-index.json,lib/studio-shell.html,lib/library-index.json,lib/scenes-index.json,public/studio/templates/**,public/studio/img/**,public/studio/bg/**,public/library/**,public/showcase/**,node_modules/@expo-google-fonts/**}"
     }
   }
 }

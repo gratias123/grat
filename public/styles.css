@@ -482,6 +482,7 @@ main { min-height: 60vh; }
   .use-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 1024px) {
+  .top .search { display: none; }
   .hero-pro-in { grid-template-columns: 1fr; }
   .hero-stage { height: clamp(340px, 48vw, 410px); max-width: 560px; margin-inline: auto; width: 100%; }
   .studio-band-in { grid-template-columns: 1fr; }

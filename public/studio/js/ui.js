@@ -240,12 +240,9 @@
     await ed.addObject({ type: "path", d, name, x: Math.round((W - s) / 2), y: Math.round((H - (line ? s * 0.3 : s)) / 2), width: s, height: line ? Math.max(8, Math.round(s * 0.3)) : s, fill: line ? null : "#1455FF", stroke: line ? "#0B0D11" : null, strokeWidth: line ? Math.max(4, Math.round(W * 0.005)) : 0 });
   }
   function panelShapes(box) { box.append(sec("Formes géométriques", h("div", { class: "pgrid" }, SHAPES.map(([n, d]) => card(n, pathIcon(d, "fill"), () => addShape(n)))))); }
-  const vecState = { cat: "", color: "#F59E0B" };
-  const buildVecDataUrl = (item, color) => {
-    const inner = String(item.svg || "").replace(/CURRENT/g, color || "#F59E0B");
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="512" height="512">${inner}</svg>`;
-    return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
-  };
+  const vecState = { cat: "", color: "#F59E0B", q: "" };
+  const buildVecSvg = (item, color, size = 512) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="${size}" height="${size}">${String(item.svg || "").replace(/CURRENT/g, color || "#F59E0B")}</svg>`;
+  const buildVecDataUrl = (item, color) => "data:image/svg+xml;utf8," + encodeURIComponent(buildVecSvg(item, color, 512));
   async function addVectorElement(item, color) {
     const W = ed.doc.width, H = ed.doc.height;
     const s = Math.round(Math.min(W, H) * 0.28);
@@ -256,18 +253,48 @@
     const RES = window.GL_RES;
     if (RES && Array.isArray(RES.vectors) && RES.vectors.length) {
       const cats = [...new Set(RES.vectors.map((v) => v.cat))];
+      const grid = h("div", { class: "pgrid vel-grid" });
+      const paintGrid = () => {
+        const qn = vecState.q.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+        const items = RES.vectors.filter((v) => {
+          if (vecState.cat && v.cat !== vecState.cat) return false;
+          if (!qn) return true;
+          return (v.name + " " + v.cat).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().includes(qn);
+        });
+        const isWhite = vecState.color.toLowerCase() === "#ffffff";
+        if (!items.length) { grid.replaceChildren(h("p", { class: "pnote", text: "Aucun élément ne correspond à ce filtre." })); return; }
+        grid.replaceChildren(...items.map((item) => {
+          const prev = h("span", { class: "vel-prev" + (isWhite ? " dark" : ""), "data-vid": item.id });
+          prev.innerHTML = buildVecSvg(item, vecState.color, 44);
+          return h("button", { type: "button", class: "pcard vel-card", title: item.name, "aria-label": "Ajouter " + item.name, onclick: () => addVectorElement(item, vecState.color) }, prev, h("span", { class: "vel-lbl", text: item.name }));
+        }));
+      };
+      const updateColorsInPlace = (hex) => {
+        vecState.color = hex;
+        const isWhite = hex.toLowerCase() === "#ffffff";
+        swRow.querySelectorAll(".swb").forEach((b) => b.classList.toggle("on", (b.dataset.hex || "").toLowerCase() === hex.toLowerCase()));
+        grid.querySelectorAll(".vel-prev[data-vid]").forEach((prev) => {
+          const it = RES.vectors.find((v) => v.id === prev.dataset.vid);
+          prev.classList.toggle("dark", isWhite);
+          if (it) prev.innerHTML = buildVecSvg(it, hex, 44);
+        });
+      };
+      const cp = h("input", { type: "color", class: "vel-cp", value: vecState.color, "aria-label": "Couleur personnalisée des éléments", oninput: (e) => updateColorsInPlace(e.target.value) });
       const swRow = h("div", { class: "vel-sw" },
-        (RES.colors || [["Or", "#D4AF37"], ["Noir", "#111827"], ["Blanc", "#FFFFFF"], ["Bleu", "#1455FF"], ["Rouge", "#DC2626"], ["Vert", "#16A34A"]]).map(([, hex]) =>
+        (RES.colors || [["Or", "#D4AF37"], ["Noir", "#111827"], ["Blanc", "#FFFFFF"], ["Bleu", "#1455FF"], ["Rouge", "#DC2626"], ["Vert", "#16A34A"]]).map(([name, hex]) =>
           h("button", {
             type: "button",
             class: "swb" + (vecState.color.toLowerCase() === hex.toLowerCase() ? " on" : ""),
             style: `background:${hex}`,
-            "aria-label": "Couleur " + hex,
-            onclick: () => { vecState.color = hex; renderPanel(); }
+            "data-hex": hex,
+            title: name,
+            "aria-label": "Couleur " + name,
+            onclick: () => { cp.value = hex; updateColorsInPlace(hex); }
           })
         ),
-        h("input", { type: "color", class: "vel-cp", value: vecState.color, "aria-label": "Couleur libre", oninput: (e) => { vecState.color = e.target.value; renderPanel(); } })
+        cp
       );
+      const searchIn = h("input", { type: "search", value: vecState.q, placeholder: "Rechercher : badge, WhatsApp, colombe…", "aria-label": "Filtrer les éléments graphiques", oninput: (e) => { vecState.q = e.target.value; paintGrid(); } });
       const catRow = h("div", { class: "lyp-flt" },
         [["", "Tout (" + RES.vectors.length + ")"], ...cats.map((c) => [c, c.split(" ")[0]])].map(([val, lbl]) =>
           h("button", {
@@ -278,16 +305,9 @@
           })
         )
       );
-      const items = vecState.cat ? RES.vectors.filter((v) => v.cat === vecState.cat) : RES.vectors;
-      const isWhite = vecState.color.toLowerCase() === "#ffffff";
-      const grid = h("div", { class: "pgrid vel-grid" },
-        items.map((item) => {
-          const prev = h("span", { class: "vel-prev" + (isWhite ? " dark" : "") });
-          prev.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="44" height="44">${String(item.svg || "").replace(/CURRENT/g, vecState.color)}</svg>`;
-          return h("button", { type: "button", class: "pcard vel-card", title: item.name, onclick: () => addVectorElement(item, vecState.color) }, prev, h("span", { class: "vel-lbl", text: item.name }));
-        })
-      );
-      box.append(sec("Badges, icônes & ornements (36)", swRow, catRow, grid));
+      paintGrid();
+      const note = h("p", { class: "pnote", text: "Insérés comme calques image SVG haute netteté (recolorables avant insertion, non éditables en tracés Bézier individuels). Leur netteté vectorielle est conservée à l’export SVG." });
+      box.append(sec(`Badges, icônes & ornements (${RES.vectors.length})`, h("div", { class: "psearch" }, searchIn), swRow, catRow, grid, note));
     }
     box.append(sec("Formes & tracés simples", h("div", { class: "pgrid" }, GL.ELEMENTS.map((e) => card(e[0], pathIcon(e[1], e[2]), () => addElement(e))))));
   }

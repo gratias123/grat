@@ -368,16 +368,31 @@
         } else if (palRaw) {
           const colors = palRaw.split(",").map((c) => c.trim()).filter((c) => /^#[0-9a-f]{3,6}$/i.test(c)).slice(0, 5);
           const name = (qs.get("n") || "Nouvelle composition").slice(0, 60);
+          const relLum = (hex) => {
+            let hx = hex.replace("#", "");
+            if (hx.length === 3) hx = hx[0] + hx[0] + hx[1] + hx[1] + hx[2] + hx[2];
+            const rgb = [0, 2, 4].map((i) => parseInt(hx.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)));
+            return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+          };
+          const cr = (a, b) => { const l1 = Math.max(relLum(a), relLum(b)), l2 = Math.min(relLum(a), relLum(b)); return (l1 + 0.05) / (l2 + 0.05); };
+          const pickReadable = (bg, preferred, fallbacks) => {
+            if (preferred && cr(bg, preferred) >= 4.5) return preferred;
+            const cands = [preferred, ...fallbacks].filter(Boolean);
+            return cands.sort((a, b) => cr(bg, b) - cr(bg, a))[0] || "#FFFFFF";
+          };
           const doc = GL.newDoc(name, 1080, 1350);
           if (colors.length) {
-            doc.pages[0].background = colors[0];
-            doc.pages[0].objects.push({ id: GL.uid(), type: "rect", x: 0, y: 1120, width: 1080, height: 230, fill: colors[1] || colors[0], name: "Bandeau accent", group: "formes" });
-            doc.pages[0].objects.push({ id: GL.uid(), type: "rect", x: 100, y: 310, width: 180, height: 10, fill: colors[2] || "#FFFFFF", name: "Filet accent", group: "decors" });
-            doc.pages[0].objects.push({ id: GL.uid(), type: "text", text: name.toUpperCase(), x: 100, y: 350, width: 880, height: 180, fontFamily: "DM Serif Display", fontWeight: 700, fontSize: 78, fill: colors[4] || "#FFFFFF", align: "left", name: "Titre principal", group: "titres" });
-            doc.pages[0].objects.push({ id: GL.uid(), type: "text", text: "Personnalisez ce visuel ou demandez une proposition complète à l’AI Designer.", x: 100, y: 560, width: 820, height: 120, fontFamily: "DM Sans", fontWeight: 400, fontSize: 32, fill: colors[3] || "#E5E7EB", align: "left", name: "Sous-titre", group: "textes" });
+            const bg = colors[0];
+            const titleCol = pickReadable(bg, colors[4], ["#FFFFFF", "#0B0D11"]);
+            const subCol = pickReadable(bg, colors[3], [titleCol, "#F8FAFC", "#111827"]);
+            doc.pages[0].background = bg;
+            doc.pages[0].objects.push({ id: GL.uid(), type: "rect", x: 0, y: 1120, width: 1080, height: 230, fill: colors[1] || bg, name: "Bandeau accent", group: "formes" });
+            doc.pages[0].objects.push({ id: GL.uid(), type: "rect", x: 100, y: 310, width: 180, height: 10, fill: colors[2] || titleCol, name: "Filet accent", group: "decors" });
+            doc.pages[0].objects.push({ id: GL.uid(), type: "text", text: name.toUpperCase(), x: 100, y: 350, width: 880, height: 180, fontFamily: "DM Serif Display", fontWeight: 700, fontSize: 78, fill: titleCol, align: "left", name: "Titre principal", group: "titres" });
+            doc.pages[0].objects.push({ id: GL.uid(), type: "text", text: "Base simple initialisée avec cette palette. Ajoutez vos textes, photos et éléments ou sollicitez l’AI Designer.", x: 100, y: 560, width: 820, height: 120, fontFamily: "DM Sans", fontWeight: 400, fontSize: 32, fill: subCol, align: "left", name: "Sous-titre", group: "textes" });
           }
           await openDoc(doc);
-          GL.toast(`Palette « ${name} » appliquée.`);
+          GL.toast(`Base simple initialisée avec la palette « ${name} ».`);
         } else if (m) { const w = +m[1], hh = +m[2]; await openDoc(GL.newDoc("Document sans titre", w, hh)); }
         else if (!(await blankDialog())) await openDoc(GL.newDoc("Document sans titre", 1080, 1080));
       } else return fail("Adresse de document inconnue.");

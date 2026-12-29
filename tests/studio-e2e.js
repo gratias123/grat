@@ -155,26 +155,52 @@ const truthy = (v, m) => { if (!v) throw new Error(m || "faux"); };
     await page.setInputFiles("#projIn", TMP);
     await page.waitForFunction(() => /Projet ouvert/.test(document.querySelector("#toast").textContent));
   });
-  await t("aucun export PSD proposé", async () => {
-    await page.click("#exportBtn");
-    const opts = await page.$$eval("#dlg select >> nth=0 >> option", (o) => o.map((x) => x.value));
-    truthy(!opts.includes("psd"), "psd présent");
-    await page.click("#dlg .dlg-f >> text=Annuler");
+  await t("WebP : signature RIFF/WEBP", async () => {
+    const f = await dl("webp");
+    eq(f.buf.slice(0, 4).toString("ascii"), "RIFF");
+    eq(f.buf.slice(8, 12).toString("ascii"), "WEBP");
+  });
+  await t("PSD : signature 8BPS, dimensions, groupes et textes modifiables", async () => {
+    const { readPsd } = require("ag-psd");
+    const f = await dl("psd");
+    eq(f.buf.slice(0, 4).toString("ascii"), "8BPS", "signature PSD");
+    const parsed = readPsd(f.buf, { skipLayerImageData: true, skipCompositeImageData: true, skipThumbnail: true });
+    eq(parsed.width, 1620, "largeur PSD");
+    eq(parsed.height, 1260, "hauteur PSD");
+    const groups = (parsed.children || []).filter((c) => Array.isArray(c.children));
+    truthy(groups.length >= 4, `groupes PSD (${groups.length})`);
+    const flat = [];
+    const walk = (arr) => { for (const x of arr || []) { flat.push(x); if (x.children) walk(x.children); } };
+    walk(parsed.children);
+    const texts = flat.filter((l) => l.text && l.text.text);
+    truthy(texts.length >= 4, `calques texte modifiables (${texts.length})`);
+    truthy(texts.some((l) => /Awa|Amina|STUDIO|GL/i.test(l.text.text)), "texte réel présent");
   });
   await t("fond perdu 3 mm agrandit l’image", async () => {
     const f = await dl("png", async () => { await page.selectOption('#dlg select:has(option:text-is("3 mm"))', "3"); });
     truthy(f.buf.readUInt32BE(16) > 1620, "largeur");
   });
 
-  console.log("Studio — mobile");
-  await t("mobile : mise en page sans débordement horizontal", async () => {
+  console.log("Studio — mobile & accessibilité");
+  await t("mobile : mise en page, zoom libre et noms accessibles", async () => {
     const m = await browser.newContext({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true });
     const p = await m.newPage();
     await p.goto(`${BASE}/studio/13`, { waitUntil: "load" });
     await p.waitForFunction(() => window.GL && GL.ed.doc && GL.ed.canvas.getObjects().length > 0);
     await p.waitForSelector("#rail button");
-    const r = await p.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth, rail: !!document.querySelector("#rail button") }));
-    truthy(r.sw <= r.cw + 1, `débordement ${r.sw}>${r.cw}`); truthy(r.rail);
+    const r = await p.evaluate(() => ({
+      sw: document.documentElement.scrollWidth,
+      cw: document.documentElement.clientWidth,
+      rail: !!document.querySelector("#rail button"),
+      vp: document.querySelector('meta[name="viewport"]')?.getAttribute("content") || "",
+      expLabel: document.getElementById("exportBtn")?.getAttribute("aria-label") || "",
+      backLabel: document.getElementById("backBtn")?.getAttribute("aria-label") || "",
+    }));
+    truthy(r.sw <= r.cw + 1, `débordement ${r.sw}>${r.cw}`);
+    truthy(r.rail);
+    truthy(!/maximum-scale\s*=\s*1/i.test(r.vp), `maximum-scale présent : ${r.vp}`);
+    truthy(r.expLabel.length > 0, "aria-label Exporter manquant");
+    truthy(r.backLabel.length > 0, "aria-label Catalogue manquant");
     await m.close();
   });
 
@@ -252,7 +278,7 @@ const truthy = (v, m) => { if (!v) throw new Error(m || "faux"); };
   });
   await t("assistant : ouvert par défaut, textes d'exemple détectés puis corrigés à la saisie", async () => {
     await open(12);
-    eq(await page.evaluate(() => document.querySelector("#rail .rt.on span").textContent), "Assistant");
+    eq(await page.evaluate(() => document.querySelector("#rail .rt.on span").textContent), "AI Designer");
     truthy(await page.locator("#panel .tip-todo").count() >= 1, "conseil texte d'exemple absent");
     const before = await page.evaluate(() => Object.keys(GL.ed.doc.sampleTexts).length);
     truthy(before > 3, "textes d'exemple non mémorisés");
@@ -281,15 +307,15 @@ const truthy = (v, m) => { if (!v) throw new Error(m || "faux"); };
     truthy(await page.locator("#rail .rt .bdg").count() === 1, "pastille");
     await page.click('.nudge button:has-text("Plus tard")');
     eq(await page.locator(".nudge").count(), 0);
-    await page.click('#rail button:has-text("Assistant")');
+    await page.click('#rail button:has-text("AI Designer")');
     await page.waitForSelector('#panel button:has-text("Tout corriger")');
     await page.click('#panel button:has-text("Tout corriger")');
     await page.waitForTimeout(300);
     const r = await page.evaluate(() => { const t = GL.ed.canvas.getObjects().filter((o) => o.isType("textbox"))[1]; return { fill: t.fill, left: t.getBoundingRect().left }; });
     eq(r.fill, "#111111"); truthy(r.left >= 20, "marge " + r.left);
   });
-  await t("menu latéral réduit à 7 entrées, sous-panneaux regroupés", async () => {
-    eq(await page.locator("#rail .rt").count(), 7);
+  await t("menu latéral à 8 entrées, sous-panneaux regroupés", async () => {
+    eq(await page.locator("#rail .rt").count(), 8);
     await page.click('#rail button:has-text("Images")');
     truthy(await page.locator("#panel .drop").count() === 1 && await page.locator('#panel input[aria-label="Rechercher une photo libre de droits"]').count() === 1, "images : import + photos libres");
     await page.click('#rail button:has-text("Style")');
