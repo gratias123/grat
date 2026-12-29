@@ -51,12 +51,12 @@ window.GL = window.GL || {};
     }
   };
 
-  const OK_SRC = /^(data:image\/(png|jpeg|webp|svg\+xml|gif);|\/studio\/(?:img|bg)\/|\/demo\/|\/imported\/)/;
+  const OK_SRC = /^(data:image\/(png|jpeg|webp|svg\+xml|gif);|\/studio\/(?:img|bg)\/|\/library\/|\/demo\/|\/imported\/)/;
   const okSrc = (v) => {
     const s = String(v);
     if (OK_SRC.test(s)) return true;
     const o = location.origin;
-    return s.startsWith(o + "/studio/img/") || s.startsWith(o + "/studio/bg/") || s.startsWith(o + "/demo/") || s.startsWith(o + "/imported/");
+    return s.startsWith(o + "/studio/img/") || s.startsWith(o + "/studio/bg/") || s.startsWith(o + "/library/") || s.startsWith(o + "/demo/") || s.startsWith(o + "/imported/");
   };
   GL.okSrc = okSrc;
   const srcs = (v, out = []) => {
@@ -156,7 +156,7 @@ window.GL = window.GL || {};
   };
   const dashOf = (d) => (Array.isArray(d) && d.length ? d.slice() : null);
   const shadowOf = (s) => (s && typeof s.color === "string" && /^[#a-z0-9(),.\s%]+$/i.test(s.color) ? new fabric.Shadow({ color: s.color, blur: Math.min(200, Math.max(0, Number(s.blur) || 0)), offsetX: Number(s.x) || 0, offsetY: Number(s.y) || 0 }) : null);
-  const common = (o) => ({ shadow: shadowOf(o.shadow), flipX: !!o.flipX, flipY: !!o.flipY, originX: "left", originY: "top", left: Number(o.x) || 0, top: Number(o.y) || 0, angle: Number(o.angle) || 0, opacity: o.opacity ?? 1, glId: o.id || GL.uid(), glName: o.name || "", glGroup: o.group || "", glLocked: !!o.locked, glHidden: !!o.hidden, glReplace: !!o.replaceable, visible: !o.hidden, lockMovementX: !!o.locked, lockMovementY: !!o.locked, lockRotation: !!o.locked, lockScalingX: !!o.locked, lockScalingY: !!o.locked, objectCaching: true, strokeUniform: true, transparentCorners: false });
+  const common = (o) => ({ shadow: shadowOf(o.shadow), flipX: !!o.flipX, flipY: !!o.flipY, originX: "left", originY: "top", left: Number(o.x) || 0, top: Number(o.y) || 0, angle: Number(o.angle) || 0, opacity: o.opacity ?? 1, globalCompositeOperation: o.blendMode || "source-over", glBlendMode: o.blendMode || "source-over", glId: o.id || GL.uid(), glName: o.name || "", glGroup: o.group || "", glLocked: !!o.locked, glHidden: !!o.hidden, glReplace: !!o.replaceable, visible: !o.hidden, lockMovementX: !!o.locked, lockMovementY: !!o.locked, lockRotation: !!o.locked, lockScalingX: !!o.locked, lockScalingY: !!o.locked, objectCaching: true, strokeUniform: true, transparentCorners: false });
   const fillOf = (o, w, h) => {
     if (o.fill && typeof o.fill === "object") return GL.gradient(o.fill, w, h);
     return normColor(o.fill);
@@ -335,6 +335,7 @@ window.GL = window.GL || {};
     const t = String(f.type).toLowerCase();
     const b = { id: f.glId || GL.uid(), name: f.glName || "", x: round(f.left), y: round(f.top), angle: round(f.angle || 0), opacity: f.opacity ?? 1, locked: !!f.glLocked, hidden: !!f.glHidden };
     if (f.glGroup) b.group = f.glGroup;
+    if (f.globalCompositeOperation && f.globalCompositeOperation !== "source-over") b.blendMode = f.globalCompositeOperation;
     if (f.shadow) b.shadow = { color: String(f.shadow.color), blur: round(f.shadow.blur), x: round(f.shadow.offsetX), y: round(f.shadow.offsetY) };
     if (f.flipX) b.flipX = true;
     if (f.flipY) b.flipY = true;
@@ -396,7 +397,7 @@ window.GL = window.GL || {};
       if (f.glRx) out.rx = f.glRx;
       return out;
     }
-    const raw = f.toObject(["glId", "glName", "glLocked", "glHidden", "glClipShape", "glRx", "glStrokeDash", "glGradient"]);
+    const raw = f.toObject(["glId", "glName", "glGroup", "glBlendMode", "glLocked", "glHidden", "glClipShape", "glRx", "glStrokeDash", "glGradient"]);
     return { ...b, type: String(f.type).toLowerCase() === "group" ? "group" : "fabric", fabric: raw };
   };
 

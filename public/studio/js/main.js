@@ -342,7 +342,7 @@
         const m = /^(\d{2,4})x(\d{2,4})$/.exec(new URLSearchParams(location.search).get("f") || "");
         const qs = new URLSearchParams(location.search);
         const pid = qs.get("photo");
-        if (pid && /^(ov-[0-9a-f-]{36}|wm-\d{1,12})$/i.test(pid)) {
+        if (pid && /^(lib-[a-z0-9_-]+|ov-[0-9a-f-]{36}|wm-\d{1,12})$/i.test(pid)) {
           const r = /^(\d{2,5})x(\d{2,5})$/.exec(qs.get("r") || "");
           const k = r ? +r[1] / +r[2] : 1;
           const [W, H] = k > 1.25 ? [1920, 1080] : k < 0.8 ? [1080, 1350] : [1080, 1080];

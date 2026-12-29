@@ -48,9 +48,9 @@
   GL.closeDialog = () => { const d = $("#dlg"); if (d.open) d.close(""); };
 
   const state = { tab: "templates", open: window.innerWidth > 820 };
-  const TABS = [["assistant", "AI Designer"], ["templates", "Modèles"], ["text", "Texte"], ["images", "Images"], ["shapes", "Formes"], ["elements", "Éléments"], ["style", "Style"], ["pages", "Calques"]];
+  const TABS = [["assistant", "AI Designer"], ["templates", "Modèles"], ["pages", "Calques"], ["text", "Texte"], ["images", "Images"], ["shapes", "Formes"], ["elements", "Éléments"], ["style", "Style"]];
   const renderRail = () => {
-    $("#rail").replaceChildren(...TABS.map(([id, label]) => h("button", { class: "rt" + (state.tab === id && state.open ? " on" : ""), type: "button", "aria-pressed": String(state.tab === id && state.open), onclick: () => { if (state.tab === id && window.innerWidth <= 820) state.open = !state.open; else { state.tab = id; state.open = true; } renderRail(); renderPanel(); } }, icon(id), h("span", { text: label }), ...(id === "assistant" && state.badge ? [h("i", { class: "bdg", text: String(state.badge) })] : []))));
+    $("#rail").replaceChildren(...TABS.map(([id, label]) => h("button", { class: "rt" + (state.tab === id && state.open ? " on" : ""), type: "button", "aria-pressed": String(state.tab === id && state.open), onclick: () => { if (state.tab === id && window.innerWidth <= 820) state.open = !state.open; else { state.tab = id; state.open = true; } renderRail(); renderPanel(); } }, icon(id === "pages" ? "layers" : id), h("span", { text: label }), ...(id === "assistant" && state.badge ? [h("i", { class: "bdg", text: String(state.badge) })] : []))));
     document.body.classList.toggle("panel-open", state.open);
   };
 
@@ -211,12 +211,12 @@
     ].filter(Boolean));
   }
   function photoSection(box) {
-    const q = h("input", { type: "search", placeholder: "Photos libres : marché, plage, bureau…", value: photoUi.q, "aria-label": "Rechercher une photo libre de droits" });
+    const q = h("input", { type: "search", placeholder: "Chercher : portrait, cuisine, mariage, wax…", value: photoUi.q, "aria-label": "Rechercher une photo libre de droits" });
     const go = () => { photoUi.q = q.value.trim(); photoLoad(box, true); };
     q.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
-    const chips = ["Afrique", "Nature", "Ville", "Nourriture", "Texture"].map((t) => h("button", { class: "chipb", type: "button", text: t, onclick: () => { q.value = t; go(); } }));
-    const s = sec("Photos libres de droits", q, h("div", { class: "chiprow" }, chips), h("div", { "data-photos": "" }), h("p", { class: "pnote", text: "CC0 et domaine public. Cliquez une photo pour l’ajouter ; si une image est sélectionnée, elle est remplacée." }));
-    if (!photoUi.items.length && !photoUi.busy && !photoUi.err) { photoUi.q = photoUi.q || "Afrique"; q.value = photoUi.q; setTimeout(() => photoLoad(box, true), 0); }
+    const chips = ["Tout", "Portrait", "Cuisine", "Mariage", "Beauté", "Église", "Wax", "Texture"].map((t) => h("button", { class: "chipb", type: "button", text: t, onclick: () => { q.value = t === "Tout" ? "" : t; go(); } }));
+    const s = sec("Bibliothèque instantanée", q, h("div", { class: "chiprow" }, chips), h("div", { "data-photos": "" }), h("p", { class: "pnote", text: "Visuels stockés localement (usage libre). Cliquez pour ajouter ; si une image est sélectionnée, elle est remplacée." }));
+    if (!photoUi.items.length && !photoUi.busy && !photoUi.err) { setTimeout(() => photoLoad(box, true), 0); }
     else setTimeout(() => renderPhotos(box), 0);
     return s;
   }
@@ -542,24 +542,24 @@
     );
   }
   function panelAssistant(box) {
+    if (GL.renderAssistantPanel) {
+      box.classList.add("pbox-full");
+      return GL.renderAssistantPanel(box, { analyze, LEVEL, count, applyLocalPalette });
+    }
     const tips = analyze();
-    const localActions = [
-      ["Noir & Or", () => applyLocalPalette("#0B0A08", "#EAB308", "#FAF8F5", "#B5ACA1")],
-      ["Bleu Électrique", () => applyLocalPalette("#0B0D11", "#1455FF", "#FFFFFF", "#A8B3C5")],
-      ["Statut WhatsApp", async () => { await ed.resizeDoc(1080, 1920); GL.toast("Adapté en 1080×1920 px (Statut WhatsApp)."); }],
-      ["Format Carré", async () => { await ed.resizeDoc(1080, 1080); GL.toast("Adapté en 1080×1080 px."); }],
-      ["Titres +15 %", () => { ed.commit("Titres +15 %"); cur().forEach((o) => { if (o.isType && o.isType("textbox") && ((o.fontSize || 0) >= 34 || o.glGroup === "05_TITRES")) { o.set("fontSize", Math.round(o.fontSize * 1.15)); o.initDimensions(); } }); ed.canvas.requestRenderAll(); ed.emit("change"); GL.toast("Titres agrandis."); }],
-      ["Masquer décors", () => { ed.commit("Masquer décors"); cur().forEach((o) => { if (o.glGroup === "08_ELEMENTS_DECORATIFS") { o.glHidden = !o.glHidden; o.set("visible", !o.glHidden); } }); ed.canvas.requestRenderAll(); ed.emit("change"); GL.toast("Décorations basculées."); }]
-    ];
-    const quick = [["Changer un texte", () => { const t = cur().find((o) => o.isType && o.isType("textbox")); if (t) { pick(t); GL.toast("Double-cliquez sur le texte pour le modifier."); } else GL.openTab("text"); }], ["Ajouter une photo", () => GL.openTab("images")], ["Changer les couleurs", () => GL.openTab("style")], ["Exporter PSD / PNG", () => $("#exportBtn").click()]];
     const fixable = tips.filter((t) => t.fix);
     box.append(...[
       aiBox(),
-      sec("Actions rapides locales (immédiat)", h("div", { class: "qgrid" }, localActions.map(([label, run]) => h("button", { class: "tbtn s", type: "button", text: label, onclick: run })))),
-      fixable.length > 1 ? sec("Gagner du temps", h("button", { class: "tbtn wide primary", type: "button", text: `Tout corriger automatiquement (${fixable.length})`, onclick: () => { fixable.forEach((t) => t.fix()); setTimeout(renderPanel, 60); } })) : null,
-      sec(tips.length === 1 && tips[0].level === "ok" ? "Contrôle qualité" : `Diagnostics (${count(tips)})`, ...tips.map((t) => h("div", { class: "tip tip-" + t.level }, h("span", { class: "tip-k", text: LEVEL[t.level] }), h("b", { text: t.title }), h("p", { text: t.text }), h("div", { class: "prow" }, t.actions.map(([label, run], i) => h("button", { class: "tbtn s" + (i === 0 ? " primary" : ""), type: "button", text: label, onclick: async () => { await run(); if (state.tab === "assistant") setTimeout(renderPanel, 60); } })))))),
-      sec("Aller plus vite", h("div", { class: "qgrid" }, quick.map(([label, run]) => h("button", { class: "tbtn", type: "button", text: label, onclick: run }))))
+      fixable.length > 1 ? sec("Gagner du temps", h("button", { class: "tbtn wide primary", type: "button", text: `Tout corriger (${fixable.length})`, onclick: () => { fixable.forEach((t) => t.fix()); setTimeout(renderPanel, 60); } })) : null
     ].filter(Boolean));
+  }
+  function panelLayersPro(box) {
+    if (GL.renderLayersPanel) {
+      box.classList.add("pbox-full");
+      return GL.renderLayersPanel(box);
+    }
+    panelPages(box);
+    panelLayers(box);
   }
   const nudge = { seen: new Set(), last: 0, doc: null, timer: null, el: null };
   function hideNudge() { if (nudge.el) { nudge.el.remove(); nudge.el = null; } }
@@ -593,7 +593,8 @@
     p.replaceChildren();
     const box = h("div", { class: "pbox" });
     p.append(box);
-    const fs = { assistant: [panelAssistant], templates: [panelTemplates], text: [panelText], images: [panelImages, panelImport], shapes: [panelShapes], elements: [panelElements], style: [panelColors, panelBackgrounds, panelBrand], pages: [panelPages, panelLayers] }[state.tab] || [panelTemplates];
+    p.classList.toggle("panel-full", state.tab === "assistant" || state.tab === "pages");
+    const fs = { assistant: [panelAssistant], templates: [panelTemplates], text: [panelText], images: [panelImages, panelImport], shapes: [panelShapes], elements: [panelElements], style: [panelColors, panelBackgrounds, panelBrand], pages: [panelLayersPro] }[state.tab] || [panelTemplates];
     fs.forEach((f) => f(box));
   }
   GL.renderPanel = renderPanel;
@@ -740,7 +741,7 @@
     const cw = h("input", { type: "number", min: 64, max: 8000, value: ed.doc.width, "aria-label": "Largeur" }), ch = h("input", { type: "number", min: 64, max: 8000, value: ed.doc.height, "aria-label": "Hauteur" });
     fm.onchange = () => { if (fm.value) { const [w, hh] = fm.value.split("x"); cw.value = w; ch.value = hh; } };
     const chk = (label, key, fn) => h("label", { class: "chk" }, h("input", { type: "checkbox", checked: ed[key], onchange: (e) => { ed[key] = e.target.checked; fn && fn(); ed.canvas.requestRenderAll(); } }), h("span", { text: label }));
-    return [sec("Page", colorField("Couleur de fond", () => p.background, (v) => { p.background = v; }), h("p", { class: "pnote", text: `${ed.doc.width} × ${ed.doc.height} px · ${ed.doc.orientation} · ${ed.doc.dpi} dpi de référence` })),
+    return [sec("Page", colorField("Couleur de fond", () => p.background, (v) => { p.background = v; }), h("p", { class: "pnote", text: `${ed.doc.width} × ${ed.doc.height} px · ${ed.doc.orientation || (ed.doc.width > ed.doc.height ? "paysage" : ed.doc.height > ed.doc.width ? "portrait" : "carré")} · ${ed.doc.dpi || 300} dpi` })),
       sec("Adapter au format", fm, h("div", { class: "frow" }, h("label", { class: "nf" }, h("span", { text: "L" }), cw), h("label", { class: "nf" }, h("span", { text: "H" }), ch)),
         h("button", { class: "tbtn wide", type: "button", text: "Adapter la composition", onclick: async () => { const w = Math.round(Number(cw.value)), hh = Math.round(Number(ch.value)); if (!(w >= 64 && w <= 8000 && hh >= 64 && hh <= 8000)) return GL.toast("Dimensions invalides (64 à 8000 px)."); await ed.resizeDoc(w, hh); GL.toast("Composition adaptée : vérifiez les éléments."); renderInspector(); } }),
         h("p", { class: "pnote", text: "Les éléments sont repositionnés et mis à l’échelle sans déformation. Vérifiez le résultat, annulable avec Ctrl+Z." })),
@@ -768,8 +769,8 @@
 
   ed.on("selection", () => { renderInspector(); if (state.tab === "pages") renderPanel(); });
   ed.on("transform", liveFields);
-  ed.on("page", () => { watch(); renderInspector(); if (["pages", "images", "style", "assistant"].includes(state.tab)) renderPanel(); });
-  ed.on("change", () => { watch(); if (["pages", "images", "style", "assistant"].includes(state.tab)) renderPanel(); liveFields(); });
+  ed.on("page", () => { watch(); renderInspector(); if (["pages", "images", "style"].includes(state.tab)) renderPanel(); });
+  ed.on("change", () => { watch(); if (["pages", "images", "style"].includes(state.tab)) renderPanel(); liveFields(); });
   ed.on("layers", () => { if (state.tab === "pages") renderPanel(); });
   ed.on("zoom", (z) => { $("#zoomVal").textContent = Math.round(z * 100) + " %"; });
   GL.bindChrome = () => {

@@ -343,7 +343,7 @@
     const clones = [];
     ed.canvas.discardActiveObject();
     for (const o of s) {
-      const c2 = await o.clone(["glId", "glName", "glGroup", "glLocked", "glHidden", "glSrc", "glCrop", "glFrame", "glFilters", "glReplace", "glPath", "glPathMin", "glGradient", "glEditable", "glClipShape", "glRx", "glStrokeDash"]);
+      const c2 = await o.clone(["glId", "glName", "glGroup", "glBlendMode", "glLocked", "glHidden", "glSrc", "glCrop", "glFrame", "glFilters", "glReplace", "glPath", "glPathMin", "glGradient", "glEditable", "glClipShape", "glRx", "glStrokeDash"]);
       c2.set({ left: o.left + 24, top: o.top + 24, glId: GL.uid() });
       ed.canvas.add(c2);
       clones.push(c2);
@@ -403,6 +403,43 @@
     }
     c.requestRenderAll();
     ed.commit("Ordre des calques");
+    emit("layers");
+  };
+  ed.moveObjectTo = (obj, newIndex) => {
+    const c = ed.canvas;
+    const objs = c.getObjects();
+    const oldIndex = objs.indexOf(obj);
+    if (oldIndex < 0) return;
+    const target = Math.max(0, Math.min(objs.length - 1, newIndex));
+    if (oldIndex === target) return;
+    c.moveObjectTo(obj, target);
+    c.requestRenderAll();
+    ed.commit("Ordre des calques");
+    emit("layers");
+  };
+  ed.soloObject = (target) => {
+    const objs = ed.canvas.getObjects();
+    const alreadySolo = target.visible && objs.every((o) => o === target || !o.visible);
+    for (const o of objs) {
+      if (alreadySolo) {
+        if (o._preSoloHidden !== undefined) {
+          o.glHidden = o._preSoloHidden;
+          o.visible = !o._preSoloHidden;
+          delete o._preSoloHidden;
+        } else {
+          o.glHidden = false;
+          o.visible = true;
+        }
+      } else {
+        if (o._preSoloHidden === undefined) o._preSoloHidden = !!o.glHidden;
+        const show = o === target;
+        o.glHidden = !show;
+        o.visible = show;
+      }
+    }
+    ed.canvas.setActiveObject(target);
+    ed.canvas.requestRenderAll();
+    ed.commit(alreadySolo ? "Afficher tous les calques" : "Isoler le calque");
     emit("layers");
   };
   ed.align = (how) => {

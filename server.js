@@ -829,7 +829,7 @@ app.get("/api/studio/template/:id", ah(async (req, res) => {
 
 app.get("/api/photos", ah(async (req, res) => {
   try {
-    const d = await photos.search({ q: String(req.query.q || ""), page: parseInt(req.query.page, 10) || 1, orientation: String(req.query.o || ""), type: req.query.t === "illustration" ? "illustration" : "photo" });
+    const d = await photos.search({ q: String(req.query.q || ""), page: parseInt(req.query.page, 10) || 1, orientation: String(req.query.o || ""), type: req.query.t === "illustration" ? "illustration" : "photo", remote: req.query.remote === "1" });
     res.set("Cache-Control", cdn(600, 3600)).json(d);
   } catch (e) {
     if (e.status === 400) throw e;
@@ -855,11 +855,24 @@ app.post("/api/studio/export-psd", dlLimiter, ah(async (req, res) => {
     .send(buffer);
 }));
 
-const aiLimiter = rateLimit({ windowMs: 36e5, limit: 15, standardHeaders: false, legacyHeaders: false, message: { error: AI_BUSY } });
+const aiLimiter = rateLimit({ windowMs: 36e5, limit: 60, standardHeaders: false, legacyHeaders: false, message: { error: AI_BUSY } });
 app.post("/api/studio/ai-designer", aiLimiter, async (req, res) => {
   const instruction = String(req.body?.instruction || "").trim();
   const docSummary = req.body?.docSummary;
-  const result = await runAiDesigner({ instruction, docSummary });
+  const history = Array.isArray(req.body?.history) ? req.body.history.slice(-10) : [];
+  const brief = req.body?.brief && typeof req.body.brief === "object" ? req.body.brief : null;
+  let templatesCatalog = [];
+  try {
+    const rows = await allAssets();
+    for (const r of rows) {
+      if (r.imported || !studio.has(r.file_path)) continue;
+      const a = publicAsset(r);
+      templatesCatalog.push({ id: a.id, title: a.title, category: a.category });
+    }
+  } catch {
+    templatesCatalog = [];
+  }
+  const result = await runAiDesigner({ instruction, docSummary, history, brief, templatesCatalog });
   if (!result.ok) {
     return res.status(result.status || 503).json({ error: result.error });
   }
@@ -1005,6 +1018,13 @@ app.get("/sitemap.xml", ah(async (req, res) => {
   res.set("Content-Type", "application/xml; charset=utf-8").set("Cache-Control", cdn(3600, 86400)).send(sitemap(siteUrl(req), data.map(publicAsset)));
 }));
 app.get("/robots.txt", (req, res) => res.type("text/plain").set("Cache-Control", cdn(3600, 86400)).send(robots(siteUrl(req))));
+const longCache = { maxAge: "30d", index: false, immutable: false };
+app.use("/library", express.static(path.join(__dirname, "public", "library"), longCache));
+app.use("/showcase", express.static(path.join(__dirname, "public", "showcase"), longCache));
+app.use("/studio/img", express.static(path.join(__dirname, "public", "studio", "img"), longCache));
+app.use("/studio/bg", express.static(path.join(__dirname, "public", "studio", "bg"), longCache));
+app.use("/studio/fonts", express.static(path.join(__dirname, "public", "studio", "fonts"), longCache));
+app.use("/fonts", express.static(path.join(__dirname, "public", "fonts"), longCache));
 app.use(express.static(path.join(__dirname, "public"), { maxAge: "1h", index: false, extensions: ["html"] }));
 
 app.use((err, req, res, next) => {

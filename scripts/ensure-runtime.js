@@ -71,6 +71,16 @@ function ensureRuntime(root = ROOT) {
     copied++;
   }
 
+  // Ensure local photo library index & thumbnails exist
+  const libIndexPath = path.join(root, "lib", "library-index.json");
+  const libDirPath = path.join(root, "public", "library");
+  if (!fs.existsSync(libIndexPath) || !fs.existsSync(libDirPath) || fs.readdirSync(libDirPath).length === 0) {
+    try {
+      const { buildLocalLibrary } = require(path.join(root, "scripts", "build-local-library.js"));
+      if (typeof buildLocalLibrary === "function") buildLocalLibrary().catch(() => {});
+    } catch {}
+  }
+
   return copied;
 }
 
